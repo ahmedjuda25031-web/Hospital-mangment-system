@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AhmedCare OS</title>
+  <meta name="claude:search" content="A hospital management web app with a dark teal sidebar, a dashboard of KPIs and charts, and pages for patients, staff, appointments, admissions, prescriptions, medicines, invoices and buildings. People search records, book appointments on a week calendar, admit patients from a live floor-by-floor room map and explore an interactive database schema, run SQL queries in a console with results grids, charts and execution plans, and review integrity checks, normalization and a live query log. Similar to a hospital information system or clinic admin panel." />
+  <meta name="description" content="AhmedCare — a complete hospital management frontend for patients, staff, appointments, admissions, prescriptions, billing and facilities." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%230E9F8E'/%3E%3Cpath d='M6 21h7l2.5-6 4 12 3.5-9 2 3h9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=22" />
+  <link rel="stylesheet" href="css/db.css?v=22" />
+  <script>document.documentElement.dataset.theme = localStorage.getItem('ahmedcare.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+</head>
+<body>
+  <div id="boot">
+    <div class="boot-in">
+      <svg viewBox="0 0 240 60"><path d="M0 34 H70 l10 -6 l8 6 H112 l8 -30 l12 50 l10 -36 l6 16 H170 l8 -6 l8 6 H240" /></svg>
+      <b>AhmedCare</b>
+      <small>Hospital OS</small>
+    </div>
+  </div>
+  <div id="app"></div>
+  <div id="overlays"></div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <script src="js/schema.js?v=22"></script>
+  <script src="js/seed.js?v=22"></script>
+  <script src="js/store.js?v=22"></script>
+  <script src="js/sql.js?v=22"></script>
+  <script src="js/ui.js?v=22"></script>
+  <script src="js/charts.js?v=22"></script>
+  <script src="js/page-table.js?v=22"></script>
+  <script src="js/page-dashboard.js?v=22"></script>
+  <script src="js/page-patient.js?v=22"></script>
+  <script src="js/page-views.js?v=22"></script>
+  <script src="js/page-sql.js?v=22"></script>
+  <script src="js/page-db.js?v=22"></script>
+  <script src="js/app.js?v=22"></script>
+</body>
+</html>
