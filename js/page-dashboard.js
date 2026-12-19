@@ -2,6 +2,13 @@
    AHMEDCARE · Dashboard
    ========================================================================= */
 (function () {
+  /* Bed room types grouped for the occupancy card (the last group catches everything else) */
+  const BED_GROUPS = [
+    ['Intensive care', (t) => /intensive|icu|critical/i.test(t)],
+    ['Surgical wards', (t) => !/intensive|icu|critical/i.test(t) && /surg|fracture|postoperative/i.test(t)],
+    ['Medical wards', (t) => !/intensive|icu|critical|surg|fracture|postoperative/i.test(t) && /internal medicine|oncology/i.test(t)],
+    ['Other wards', (t) => !/intensive|icu|critical|surg|fracture|postoperative|internal medicine|oncology/i.test(t)],
+  ];
   const App = window.App;
   const { icon, fmt } = App;
   const esc = fmt.esc;
@@ -101,7 +108,7 @@
             const used = admitted.filter((a) => bb.some((r) => +r.room_id === +a.room_id)).length; const p = Math.round((used / bb.length) * 100);
             return `<a class="occ" href="#/facility?b=${b.building_id}"><div class="occ-top"><b>${esc(b.building_name)}</b><span><b>${used}</b>/${bb.length}</span></div><div class="progress lg"><i class="${p > 85 ? 'hot' : p > 60 ? 'warm' : ''}" style="--w:${p}%"></i></div><small>${p}% occupied · ${esc(b.building_type)}</small></a>`;
           }).join('')}
-          <div class="occ-types">${BED_TYPES.map((t) => { const bb = beds.filter((r) => r.room_type === t); const used = admitted.filter((a) => bb.some((r) => +r.room_id === +a.room_id)).length; return `<div><small>${t}</small><b>${used}<span>/${bb.length}</span></b></div>`; }).join('')}</div></div>
+          <div class="occ-types">${BED_GROUPS.map(([g, test]) => { const bb = beds.filter((r) => test(r.room_type)); if (!bb.length) return ''; const used = admitted.filter((a) => bb.some((r) => +r.room_id === +a.room_id)).length; return `<div><small>${g}</small><b>${used}<span>/${bb.length}</span></b></div>`; }).join('')}</div></div>
         </div>
         <div class="card">
           <header class="card-h"><div><h3>Department load</h3><p>Appointments, last 30 days</p></div></header>

@@ -15,7 +15,7 @@
     patient: [{ label: 'Visits', align: 'r', get: (r) => Store.where('appointment', 'patient_id', r.patient_id).length, render: (v) => `<span class="num">${v}</span>` }],
     employee: [{ label: 'Patients seen', align: 'r', get: (r) => Store.where('appointment', 'employee_id', r.employee_id).filter((a) => a.status === 'Completed').length, render: (v) => `<span class="num">${v || '<span class=faint>—</span>'}</span>` }],
     Departments: [{ label: 'Staff', align: 'r', get: (r) => Store.where('employee', 'department_id', r.department_id).length, render: (v) => `<span class="num">${v}</span>` },
-      { label: 'Labs', align: 'r', get: (r) => Store.where('laboratory', 'department_id', r.department_id).length, render: (v) => `<span class="num">${v}</span>` }],
+      { label: 'Labs in building', align: 'r', get: (r) => Store.where('laboratory', 'building_id', r.building_id).length, render: (v) => `<span class="num">${v}</span>` }],
     buildings: [{ label: 'Floors', align: 'r', get: (r) => Store.where('Floors', 'building_id', r.building_id).length, render: (v) => `<span class="num">${v}</span>` },
       { label: 'Rooms', align: 'r', get: (r) => Store.where('Room', 'building_id', r.building_id).length, render: (v) => `<span class="num">${v}</span>` }],
     Floors: [{ label: 'Rooms', align: 'r', get: (r) => Store.where('Room', 'floor_id', r.floor_id).length, render: (v) => `<span class="num">${v}</span>` }],

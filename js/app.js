@@ -96,7 +96,7 @@
   function updateMode() {
     const el = document.getElementById('modeCard'); if (!el) return;
     const api = Store.mode === 'api';
-    el.innerHTML = `<span class="mode-dot ${api ? 'live' : ''}"></span><div><b>${api ? 'Live database' : 'Demo data'}</b><small>${api ? esc(Store.apiBase) : 'Stored in this browser'}</small></div><a href="#/settings" class="icon-btn sm" title="Data settings">${icon('settings', 15)}</a>`;
+    el.innerHTML = `<span class="mode-dot ${api ? 'live' : ''}"></span><div><b>${api ? 'Live database' : 'Hospital data'}</b><small>${api ? esc(Store.apiBase) : 'Stored in this browser'}</small></div><a href="#/settings" class="icon-btn sm" title="Data settings">${icon('settings', 15)}</a>`;
   }
 
   /* ------------------------------ Popover menus ------------------------------ */
@@ -266,7 +266,7 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); const p = document.querySelector('.palette'); if (p) p.querySelector('.modal-x').click(); else openPalette(); }
       else if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('.overlay')) { e.preventDefault(); openPalette(); }
     });
-    if (Store.apiError) setTimeout(() => App.toast(`Couldn't reach the API (${esc(Store.apiError)}). Showing demo data instead.`, 'err', { duration: 7000 }), 900);
+    if (Store.apiError) setTimeout(() => App.toast(`Couldn't reach the API (${esc(Store.apiError)}). Showing the saved hospital data instead.`, 'err', { duration: 7000 }), 900);
     route(false);
     const wait = Math.max(0, 450 - (performance.now() - started));
     setTimeout(() => { const b = document.getElementById('boot'); b.classList.add('done'); setTimeout(() => b.remove(), 700); }, wait);

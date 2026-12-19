@@ -7,10 +7,16 @@
   const SCHEMA = {};
   const T = (name, def) => (SCHEMA[name] = Object.assign({ name }, def));
 
-  const DOCTOR_TITLES = ['Consultant Physician', 'Specialist Physician', 'Resident Doctor', 'Surgeon', 'Anesthesiologist', 'Radiologist'];
-  const JOB_TITLES = [...DOCTOR_TITLES, 'Head Nurse', 'Nurse', 'Pharmacist', 'Lab Technician', 'Receptionist', 'Administrator'];
-  const ROOM_TYPES = ['Ward', 'Private', 'ICU', 'Recovery', 'Emergency Bay', 'Operating Theatre', 'Consultation', 'Imaging', 'Laboratory', 'Office'];
-  const BED_TYPES = ['Ward', 'Private', 'ICU', 'Recovery', 'Emergency Bay'];
+  /* Choices come from the hospital data itself (js/data.js), so they always match the database */
+  const SEED = typeof window.generateSeed === 'function' ? window.generateSeed() : {};
+  const distinct = (table, col, extra = []) => [...new Set([...(SEED[table] || []).map((r) => r[col]), ...extra].filter((v) => v != null && v !== ''))];
+  const JOB_TITLES = distinct('employee', 'job_title');
+  const DOCTOR_TITLES = JOB_TITLES.filter((t) => /physician|surgeon|doctor|radiologist|anesthesiologist/i.test(t));
+  const ROOM_TYPES = distinct('Room', 'room_type');
+  const BED_TYPES = ROOM_TYPES.filter((t) => /ward|intensive care|\bicu\b/i.test(t));
+  const BUILDING_TYPES = distinct('buildings', 'building_type');
+  const FREQUENCIES = distinct('prescriptionitem', 'frequency', ['Once daily', 'Twice daily', 'Three times daily', 'Every 8 hours', 'At bedtime', 'As needed', 'As directed']);
+  const PAYMENT_METHODS = distinct('invoice', 'payment_method', ['Cash', 'Card', 'Bank Transfer', 'Insurance']);
 
   /* ------------------------------ Infrastructure ------------------------------ */
   T('buildings', {
@@ -22,8 +28,8 @@
       { key: 'building_id', label: 'ID', type: 'pk' },
       { key: 'building_name', label: 'Building name', type: 'text', required: true, span: 2 },
       { key: 'building_type', label: 'Type', type: 'select', required: true,
-        options: ['Main Hospital', 'Outpatient', 'Emergency', 'Research', 'Administrative'],
-        tones: { 'Main Hospital': 'accent', Outpatient: 'sky', Emergency: 'coral', Research: 'violet', Administrative: 'amber' } },
+        options: BUILDING_TYPES,
+        tones: Object.fromEntries(BUILDING_TYPES.map((t) => [t, /emergency/i.test(t) ? 'coral' : /outpatient/i.test(t) ? 'sky' : /cancer|oncology/i.test(t) ? 'violet' : /surgery/i.test(t) ? 'amber' : 'accent'])) },
     ],
     columns: ['building_id', 'building_name', 'building_type'],
   });
@@ -64,7 +70,7 @@
       { key: 'room_id', label: 'ID', type: 'pk' },
       { key: 'room_number', label: 'Room number', type: 'int', required: true },
       { key: 'room_type', label: 'Room type', type: 'select', required: true, options: ROOM_TYPES,
-        tones: { ICU: 'coral', 'Emergency Bay': 'coral', Ward: 'accent', Private: 'violet', Recovery: 'sky', 'Operating Theatre': 'amber' } },
+        tones: Object.fromEntries(ROOM_TYPES.map((t) => [t, /intensive|icu|critical|emergency/i.test(t) ? 'coral' : /operating/i.test(t) ? 'amber' : /ward/i.test(t) ? 'accent' : /clinic/i.test(t) ? 'sky' : /laboratory|x-ray|ct |mri|ultrasound/i.test(t) ? 'violet' : 'muted'])) },
       { key: 'building_id', label: 'Building', type: 'fk', ref: 'buildings', required: true },
       { key: 'floor_id', label: 'Floor', type: 'fk', ref: 'Floors', required: true, filter: { field: 'building_id', match: 'building_id' } },
     ],
@@ -164,7 +170,7 @@
       { key: 'medicine_id', label: 'Medicine', type: 'fk', ref: 'medicine', required: true, span: 2 },
       { key: 'quantity', label: 'Quantity', type: 'int', required: true, default: 1 },
       { key: 'frequency', label: 'Frequency', type: 'select', required: true,
-        options: ['Once daily', 'Twice daily', 'Three times daily', 'Every 6 hours', 'Every 8 hours', 'At bedtime', 'As needed', 'Weekly'] },
+        options: FREQUENCIES },
     ],
     columns: ['prescriptionitem_id', 'prescriotion_id', 'medicine_id', 'quantity', 'frequency'],
   });
@@ -180,8 +186,8 @@
       { key: 'room_id', label: 'Room', type: 'fk', ref: 'Room', required: true, prefer: (r) => BED_TYPES.includes(r.room_type) },
       { key: 'admission_date', label: 'Admitted on', type: 'datetime', required: true, default: 'now' },
       { key: 'discharge_date', label: 'Discharged on', type: 'datetime' },
-      { key: 'status', label: 'Status', type: 'select', required: true, options: ['Admitted', 'Discharged', 'Transferred'], default: 'Admitted',
-        tones: { Admitted: 'coral', Discharged: 'accent', Transferred: 'amber' } },
+      { key: 'status', label: 'Status', type: 'select', required: true, options: ['Admitted', 'Discharged'], default: 'Admitted',
+        tones: { Admitted: 'coral', Discharged: 'accent' } },
       { key: 'admission_reason', label: 'Reason for admission', type: 'textarea', span: 2 },
     ],
     columns: ['adimission_id', 'patient_id', 'room_id', 'admission_date', 'discharge_date', 'employee_id', 'status'],
@@ -190,16 +196,16 @@
   T('laboratory', {
     label: 'Laboratories', singular: 'Laboratory', icon: 'flask', group: 'Clinical', pk: 'laboratory_id',
     display: (r) => r.laboratory_name,
-    sub: (r, db) => db.label('Departments', r.department_id, true),
+    sub: (r, db) => db.label('buildings', r.building_id, true),
     primary: 'laboratory_name',
     fields: [
       { key: 'laboratory_id', label: 'ID', type: 'pk' },
       { key: 'laboratory_name', label: 'Laboratory name', type: 'text', required: true, span: 2 },
-      { key: 'department_id', label: 'Department', type: 'fk', ref: 'Departments', required: true },
-      { key: 'floor_id', label: 'Floor', type: 'fk', ref: 'Floors', required: true },
+      { key: 'building_id', label: 'Building', type: 'fk', ref: 'buildings', required: true },
+      { key: 'floor_id', label: 'Floor', type: 'fk', ref: 'Floors', required: true, filter: { field: 'building_id', match: 'building_id' } },
       { key: 'description', label: 'Description', type: 'textarea', span: 2 },
     ],
-    columns: ['laboratory_id', 'laboratory_name', 'department_id', 'floor_id', 'description'],
+    columns: ['laboratory_id', 'laboratory_name', 'building_id', 'floor_id', 'description'],
   });
 
   /* ----------------------------- Pharmacy & Billing ---------------------------- */
@@ -226,9 +232,9 @@
       { key: 'patient_id', label: 'Patient', type: 'fk', ref: 'patient', required: true, span: 2 },
       { key: 'invoice_date', label: 'Invoice date', type: 'datetime', required: true, default: 'now' },
       { key: 'total_amount', label: 'Total amount', type: 'money', required: true },
-      { key: 'status', label: 'Status', type: 'select', required: true, options: ['Pending', 'Paid', 'Overdue', 'Cancelled'], default: 'Pending',
+      { key: 'status', label: 'Status', type: 'select', required: true, options: ['Pending', 'Paid', 'Cancelled'], default: 'Pending',
         tones: { Paid: 'accent', Pending: 'sky', Overdue: 'coral', Cancelled: 'muted' } },
-      { key: 'payment_method', label: 'Payment method', type: 'select', options: ['Cash', 'Card', 'Insurance', 'Bank Transfer'] },
+      { key: 'payment_method', label: 'Payment method', type: 'select', options: PAYMENT_METHODS },
       { key: 'payment_date', label: 'Paid on', type: 'datetime', span: 2 },
     ],
     columns: ['invoice_id', 'invoice_date', 'patient_id', 'total_amount', 'payment_method', 'status'],

@@ -1,13 +1,13 @@
 /* =========================================================================
    AHMEDCARE · Data store
    Two interchangeable sources:
-     • local  – demo data persisted in localStorage (works with zero backend)
+     • local  – the hospital data (js/data.js) persisted in localStorage (works with zero backend)
      • api    – any REST backend:  GET /{table}  POST /{table}
                 PUT /{table}/{id}  DELETE /{table}/{id}
    All rows are cached in memory so the UI stays instant either way.
    ========================================================================= */
 (function () {
-  const KEY = 'ahmedcare.db.v2';
+  const KEY = 'ahmedcare.db.v3';  /* v3: real hospital data from MySQL (v2 held generated demo data) */
   const CFG = 'ahmedcare.api';
   const LOG = 'ahmedcare.sqllog';
   const q = (v) => (v == null || v === '' ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
@@ -45,6 +45,9 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
           this.mode = 'local'; this.apiError = e.message || String(e);
         }
       }
+      /* A newer MySQL export replaces what this browser saved from an older one */
+      const VER = KEY + '.version';
+      if (localStorage.getItem(VER) !== String(window.DATA_VERSION)) { localStorage.removeItem(KEY); localStorage.setItem(VER, String(window.DATA_VERSION)); }
       const saved = localStorage.getItem(KEY);
       if (saved) { try { this.data = JSON.parse(saved); } catch { this.data = generateSeed(); } }
       else this.data = generateSeed();

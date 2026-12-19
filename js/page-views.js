@@ -232,9 +232,9 @@
       return `<div class="page-head"><div><div class="eyebrow">${icon('settings', 15)} System</div><h1>Settings & data</h1><p class="muted">Connect a backend, export your data and personalise the interface</p></div></div>
       <div class="settings">
         <section class="card set-card">
-          <header class="card-h"><div><h3>${icon('database', 18)} Data source</h3><p>Currently: <b>${Store.mode === 'api' ? 'REST API' : 'Demo data in this browser'}</b> · ${fmt.num(total)} rows across ${SCHEMA_ORDER.length} tables</p></div></header>
+          <header class="card-h"><div><h3>${icon('database', 18)} Data source</h3><p>Currently: <b>${Store.mode === 'api' ? 'REST API' : 'Hospital data in this browser'}</b> · ${fmt.num(total)} rows across ${SCHEMA_ORDER.length} tables</p></div></header>
           <div class="set-body">
-            <div class="src-opts"><label class="src ${Store.mode === 'local' ? 'on' : ''}"><input type="radio" name="src" value="local" ${!api ? 'checked' : ''}/><span class="src-ic">${icon('sparkles', 20)}</span><b>Demo data</b><small>Realistic sample hospital stored in localStorage. Every create, edit and delete is saved.</small></label>
+            <div class="src-opts"><label class="src ${Store.mode === 'local' ? 'on' : ''}"><input type="radio" name="src" value="local" ${!api ? 'checked' : ''}/><span class="src-ic">${icon('sparkles', 20)}</span><b>Hospital data</b><small>The hospital database (exported from MySQL) stored in localStorage. Every create, edit and delete is saved.</small></label>
               <label class="src ${Store.mode === 'api' ? 'on' : ''}"><input type="radio" name="src" value="api" ${api ? 'checked' : ''}/><span class="src-ic">${icon('link', 20)}</span><b>Your backend</b><small>Point AhmedCare at a REST API in front of your MySQL / SQL Server database.</small></label></div>
             <div class="api-box" ${api ? '' : 'hidden'}><label class="field"><span class="field-l">API base URL</span><input class="input mono" id="apiUrl" placeholder="http://localhost:3000/api" value="${esc(api)}"/></label>
               <p class="hint">Expected endpoints for each table (e.g. <code>patient</code>): <code>GET /patient</code> · <code>POST /patient</code> · <code>PUT /patient/:id</code> · <code>DELETE /patient/:id</code>, returning JSON rows with the exact column names from your schema.</p>
@@ -248,7 +248,7 @@
             <button class="act-tile" id="expSql">${icon('database', 22)}<b>Export SQL</b><small>CREATE TABLE + INSERT script for MySQL</small></button>
             <button class="act-tile" id="expJson">${icon('download', 22)}<b>Export JSON</b><small>Full backup of every table</small></button>
             <label class="act-tile">${icon('upload', 22)}<b>Import JSON</b><small>Restore from a AhmedCare backup</small><input type="file" accept=".json" id="impJson" hidden/></label>
-            <button class="act-tile danger" id="reset">${icon('refresh', 22)}<b>Reset demo data</b><small>Regenerate a fresh sample hospital</small></button>
+            <button class="act-tile danger" id="reset">${icon('refresh', 22)}<b>Reload hospital data</b><small>Discard your changes and reload the MySQL export</small></button>
           </div>
         </section>
         <section class="card set-card">
@@ -284,7 +284,7 @@
       root.querySelector('#expSql').onclick = () => { App.download('ahmedcare_hospital.sql', Store.exportSQL(), 'text/sql'); App.toast('SQL script downloaded'); };
       root.querySelector('#expJson').onclick = () => { App.download(`ahmedcare-backup-${fmt.iso(new Date())}.json`, Store.exportJSON(), 'application/json'); App.toast('Backup downloaded'); };
       root.querySelector('#impJson').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { Store.importJSON(await f.text()); App.toast('Data imported'); } catch (err) { App.toast('Import failed: ' + esc(err.message), 'err'); } };
-      root.querySelector('#reset').onclick = async () => { if (await App.confirm({ title: 'Reset demo data?', message: 'All changes you made will be replaced with a freshly generated sample hospital.', confirm: 'Reset data' })) { Store.resetDemo(); App.toast('Demo data regenerated'); } };
+      root.querySelector('#reset').onclick = async () => { if (await App.confirm({ title: 'Reload hospital data?', message: 'All changes you made in the app will be replaced with the data exported from MySQL.', confirm: 'Reload data' })) { Store.resetDemo(); App.toast('Hospital data reloaded'); } };
       root.querySelectorAll('[data-theme]').forEach((b) => (b.onclick = () => { if (document.documentElement.dataset.theme !== b.dataset.theme) App.toggleTheme(); }));
       root.querySelectorAll('[data-density]').forEach((b) => (b.onclick = () => { document.body.classList.toggle('dense', b.dataset.density === 'Compact'); localStorage.setItem('ahmedcare.dense', b.dataset.density === 'Compact' ? '1' : ''); App.rerender(); }));
       root.querySelectorAll('[data-side]').forEach((b) => (b.onclick = () => { document.body.classList.toggle('collapsed', b.dataset.side === 'Icons only'); localStorage.setItem('ahmedcare.collapsed', b.dataset.side === 'Icons only' ? '1' : ''); App.rerender(); }));
