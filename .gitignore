@@ -1,0 +1,11 @@
+# secrets: your MySQL login
+server/.env
+.env
+
+# dependencies
+node_modules/
+
+# local tool settings
+.claude/
+
+*.log

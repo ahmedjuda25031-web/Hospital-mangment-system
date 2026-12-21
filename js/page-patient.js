@@ -12,12 +12,12 @@
     render(r) {
       const p = Store.get('patient', r.id);
       if (!p) { App.setCrumbs([{ label: 'Patients', href: '#/t/patient' }, { label: 'Not found' }]); return `<div class="empty big"><div class="empty-ic">${icon('user', 30)}</div><b>Patient #${r.id} doesn't exist</b><small>It may have been deleted.</small><a class="btn primary sm" href="#/t/patient">Back to patients</a></div>`; }
-      App.setCrumbs([{ label: 'Patients', href: '#/t/patient' }, { label: p.patient_fullname }]);
+      App.setCrumbs([{ label: 'Patients', href: '#/t/patient' }, { label: p.full_name }]);
       const id = p.patient_id;
       const appts = Store.where('appointment', 'patient_id', id).sort((a, b) => (b.appointment_date + b.appointment_time).localeCompare(a.appointment_date + a.appointment_time));
       const recs = Store.where('medicalrecord', 'patient_id', id).sort((a, b) => b.record_date.localeCompare(a.record_date));
       const rxs = Store.where('prescription', 'patient_id', id).sort((a, b) => b.prescription_date.localeCompare(a.prescription_date));
-      const adms = Store.where('Adimission', 'patient_id', id).sort((a, b) => b.admission_date.localeCompare(a.admission_date));
+      const adms = Store.where('admission', 'patient_id', id).sort((a, b) => b.admission_date.localeCompare(a.admission_date));
       const invs = Store.where('invoice', 'patient_id', id).sort((a, b) => b.invoice_date.localeCompare(a.invoice_date));
       const today = fmt.iso(new Date());
       const next = appts.filter((a) => a.status === 'Scheduled' && a.appointment_date >= today).pop();
@@ -26,23 +26,23 @@
       const billed = invs.filter((i) => i.status !== 'Cancelled').reduce((a, i) => a + +i.total_amount, 0);
       const current = adms.find((a) => a.status === 'Admitted');
 
-      const tabs = [['timeline', 'Timeline', null], ['appointment', 'Appointments', appts.length], ['medicalrecord', 'Records', recs.length], ['prescription', 'Prescriptions', rxs.length], ['Adimission', 'Admissions', adms.length], ['invoice', 'Invoices', invs.length]];
+      const tabs = [['timeline', 'Timeline', null], ['appointment', 'Appointments', appts.length], ['medicalrecord', 'Records', recs.length], ['prescription', 'Prescriptions', rxs.length], ['admission', 'Admissions', adms.length], ['invoice', 'Invoices', invs.length]];
 
       return `
       <section class="profile">
         <div class="profile-card">
           <div class="profile-bg" aria-hidden="true"></div>
           <div class="profile-main">
-            ${App.avatar(p.patient_fullname, 92, 'xl')}
+            ${App.avatar(p.full_name, 92, 'xl')}
             <div class="profile-id">
               <small class="mono">PATIENT · #${String(id).padStart(5, '0')}</small>
-              <h1>${esc(p.patient_fullname)}</h1>
+              <h1>${esc(p.full_name)}</h1>
               <div class="profile-tags">${App.chip(p.gender, p.gender === 'Female' ? 'violet' : 'sky')}${App.blood(p.blood_type)}<span class="tag">${icon('clock', 13)} Patient since ${fmt.date(p.registration_date)}</span></div>
             </div>
             <div class="profile-acts">
               <button class="btn primary" data-act="appointment">${icon('calendar', 16)} Book</button>
               <button class="btn ghost" data-act="prescription">${icon('rx', 16)} Prescribe</button>
-              <button class="btn ghost" data-act="Adimission" ${current ? 'disabled title="Already admitted"' : ''}>${icon('bed', 16)} Admit</button>
+              <button class="btn ghost" data-act="admission" ${current ? 'disabled title="Already admitted"' : ''}>${icon('bed', 16)} Admit</button>
               <button class="btn ghost" data-act="invoice">${icon('receipt', 16)} Bill</button>
               <button class="icon-btn" data-act="edit" title="Edit patient">${icon('edit', 17)}</button>
               <button class="icon-btn danger-h" data-act="delete" title="Delete patient">${icon('trash', 17)}</button>
@@ -54,7 +54,7 @@
             ${next ? `<span>${icon('calendar', 15)}<span>Next visit <b>${fmt.date(next.appointment_date)}</b> at ${fmt.time(next.appointment_time)}</span></span>` : `<span class="faint">${icon('calendar', 15)}<span>No upcoming visit</span></span>`}
           </div>
         </div>
-        ${current ? `<div class="banner tone-coral"><span class="banner-ic">${icon('bed', 18)}</span><div><b>Currently admitted</b> · ${esc(Store.label('Room', current.room_id))} (${esc(Store.get('Room', current.room_id)?.room_type || '')}) since ${fmt.datetime(current.admission_date)} — ${esc(current.admission_reason || '')}</div><button class="btn sm light" data-discharge="${current.adimission_id}">${icon('logout', 15)} Discharge</button></div>` : ''}
+        ${current ? `<div class="banner tone-coral"><span class="banner-ic">${icon('bed', 18)}</span><div><b>Currently admitted</b> · ${esc(Store.label('room', current.room_id))} (${esc(Store.get('room', current.room_id)?.room_type || '')}) since ${fmt.datetime(current.admission_date)} — ${esc(current.admission_reason || '')}</div><button class="btn sm light" data-discharge="${current.admission_id}">${icon('logout', 15)} Discharge</button></div>` : ''}
         <div class="mini-stats">
           <div class="mini-stat tone-sky"><small>Visits</small><b data-count="${appts.filter((a) => a.status === 'Completed').length}" data-fmt="n"></b><span>${appts.length} booked in total</span></div>
           <div class="mini-stat tone-accent"><small>Last visit</small><b>${last ? fmt.dateShort(last.appointment_date) : '—'}</b><span>${last ? esc(Store.label('employee', last.employee_id)) : 'No completed visits'}</span></div>
@@ -83,15 +83,15 @@
         const appts = Store.where('appointment', 'patient_id', id).sort((a, b) => (b.appointment_date + b.appointment_time).localeCompare(a.appointment_date + a.appointment_time));
         const recs = Store.where('medicalrecord', 'patient_id', id).sort((a, b) => b.record_date.localeCompare(a.record_date));
         const rxs = Store.where('prescription', 'patient_id', id).sort((a, b) => b.prescription_date.localeCompare(a.prescription_date));
-        const adms = Store.where('Adimission', 'patient_id', id).sort((a, b) => b.admission_date.localeCompare(a.admission_date));
+        const adms = Store.where('admission', 'patient_id', id).sort((a, b) => b.admission_date.localeCompare(a.admission_date));
         const invs = Store.where('invoice', 'patient_id', id).sort((a, b) => b.invoice_date.localeCompare(a.invoice_date));
         let html = '';
         if (TAB === 'timeline') {
           const ev = [];
           appts.forEach((a) => ev.push({ t: `${a.appointment_date} ${a.appointment_time}`, ic: 'calendar', tone: tone('appointment', a.status), title: `${a.status === 'Scheduled' ? 'Upcoming appointment' : 'Appointment'} · ${a.reason || ''}`, sub: `${Store.label('employee', a.employee_id)} · ${fmt.time(a.appointment_time)}`, chip: App.chip(a.status, tone('appointment', a.status)), open: `appointment:${a.appointment_id}` }));
           recs.forEach((m) => ev.push({ t: `${m.record_date} 23:58`, ic: 'clipboard', tone: 'sky', title: m.diagnosis, sub: m.treatment, open: `medicalrecord:${m.record_id}` }));
-          rxs.forEach((x) => { const its = Store.where('prescriptionitem', 'prescriotion_id', x.prescription_id); ev.push({ t: `${x.prescription_date} 23:59`, ic: 'pill', tone: 'violet', title: `Prescription Rx-${String(x.prescription_id).padStart(4, '0')}`, sub: its.map((it) => `${Store.label('medicine', it.medicine_id)} (${it.frequency.toLowerCase()})`).join(' · ') || 'No items', open: `prescription:${x.prescription_id}` }); });
-          adms.forEach((a) => { ev.push({ t: a.admission_date, ic: 'bed', tone: 'coral', title: `Admitted · ${Store.label('Room', a.room_id)}`, sub: a.admission_reason, chip: App.chip(a.status, tone('Adimission', a.status)), open: `Adimission:${a.adimission_id}` }); if (a.discharge_date) ev.push({ t: a.discharge_date, ic: 'logout', tone: 'accent', title: 'Discharged', sub: `After ${Math.max(1, Math.round((fmt.parse(a.discharge_date) - fmt.parse(a.admission_date)) / 864e5))} days in ${Store.label('Room', a.room_id)}`, open: `Adimission:${a.adimission_id}` }); });
+          rxs.forEach((x) => { const its = Store.where('prescriptionitem', 'prescription_id', x.prescription_id); ev.push({ t: `${x.prescription_date} 23:59`, ic: 'pill', tone: 'violet', title: `Prescription Rx-${String(x.prescription_id).padStart(4, '0')}`, sub: its.map((it) => `${Store.label('medicine', it.medicine_id)} (${it.frequency.toLowerCase()})`).join(' · ') || 'No items', open: `prescription:${x.prescription_id}` }); });
+          adms.forEach((a) => { ev.push({ t: a.admission_date, ic: 'bed', tone: 'coral', title: `Admitted · ${Store.label('room', a.room_id)}`, sub: a.admission_reason, chip: App.chip(a.status, tone('admission', a.status)), open: `admission:${a.admission_id}` }); if (a.discharge_date) ev.push({ t: a.discharge_date, ic: 'logout', tone: 'accent', title: 'Discharged', sub: `After ${Math.max(1, Math.round((fmt.parse(a.discharge_date) - fmt.parse(a.admission_date)) / 864e5))} days in ${Store.label('room', a.room_id)}`, open: `admission:${a.admission_id}` }); });
           invs.forEach((i) => ev.push({ t: i.invoice_date, ic: 'receipt', tone: tone('invoice', i.status), title: `Invoice ${fmt.money(i.total_amount)}`, sub: i.status === 'Paid' ? `Paid via ${i.payment_method} on ${fmt.date(i.payment_date)}` : i.status, chip: App.chip(i.status, tone('invoice', i.status)), open: `invoice:${i.invoice_id}` }));
           ev.push({ t: p.registration_date, ic: 'sparkles', tone: 'amber', title: 'Registered at AhmedCare Hospital', sub: 'Patient file created' });
           ev.sort((a, b) => String(b.t).localeCompare(String(a.t)));
@@ -108,11 +108,11 @@
           html = recs.length ? `<div class="rec-grid">${recs.map((m) => `<button class="rec-card" data-open="medicalrecord:${m.record_id}"><div class="rec-top"><span class="chip tone-sky"><i></i>${fmt.date(m.record_date)}</span><span class="mono faint">#${m.record_id}</span></div><h4>${esc(m.diagnosis)}</h4><p>${esc(m.treatment || '')}</p><footer>${App.avatar(Store.label('employee', m.employee_id), 22, 'xs')}<span>${esc(Store.label('employee', m.employee_id))}</span></footer></button>`).join('')}</div>`
             : list('medicalrecord', [], [], 'No medical records yet');
         } else if (TAB === 'prescription') {
-          html = rxs.length ? `<div class="rec-grid">${rxs.map((x) => { const its = Store.where('prescriptionitem', 'prescriotion_id', x.prescription_id); return `<button class="rec-card rx" data-open="prescription:${x.prescription_id}"><div class="rec-top"><span class="rx-mark sm">℞</span><span class="mono faint">Rx-${String(x.prescription_id).padStart(4, '0')} · ${fmt.date(x.prescription_date)}</span></div>
+          html = rxs.length ? `<div class="rec-grid">${rxs.map((x) => { const its = Store.where('prescriptionitem', 'prescription_id', x.prescription_id); return `<button class="rec-card rx" data-open="prescription:${x.prescription_id}"><div class="rec-top"><span class="rx-mark sm">℞</span><span class="mono faint">Rx-${String(x.prescription_id).padStart(4, '0')} · ${fmt.date(x.prescription_date)}</span></div>
             <ul class="rx-mini">${its.map((it) => `<li>${icon('pill', 13)}<b>${esc(Store.label('medicine', it.medicine_id))}</b><small>${esc(it.frequency)} · ×${it.quantity}</small></li>`).join('') || '<li class="faint">No items</li>'}</ul><footer><span>${esc(Store.label('employee', x.employee_id))}</span><b class="num">${fmt.money(App.rxTotal(x.prescription_id))}</b></footer></button>`; }).join('')}</div>`
             : list('prescription', [], [], 'No prescriptions yet');
-        } else if (TAB === 'Adimission') {
-          html = list('Adimission', adms, [{ h: 'Admitted', v: rv('Adimission', 'admission_date') }, { h: 'Discharged', v: rv('Adimission', 'discharge_date') }, { h: 'Room', v: rv('Adimission', 'room_id') }, { h: 'Doctor', v: rv('Adimission', 'employee_id') }, { h: 'Status', v: rv('Adimission', 'status') }], 'No admissions on record');
+        } else if (TAB === 'admission') {
+          html = list('admission', adms, [{ h: 'Admitted', v: rv('admission', 'admission_date') }, { h: 'Discharged', v: rv('admission', 'discharge_date') }, { h: 'Room', v: rv('admission', 'room_id') }, { h: 'Doctor', v: rv('admission', 'employee_id') }, { h: 'Status', v: rv('admission', 'status') }], 'No admissions on record');
         } else if (TAB === 'invoice') {
           html = list('invoice', invs, [{ h: 'Invoice', v: (i) => `<span class="mono">INV-${String(i.invoice_id).padStart(5, '0')}</span>` }, { h: 'Date', v: rv('invoice', 'invoice_date') }, { h: 'Method', v: (i) => esc(i.payment_method || '—') }, { h: 'Status', v: rv('invoice', 'status') }, { h: 'Amount', r: 1, v: rv('invoice', 'total_amount') }], 'No invoices yet');
         }
@@ -126,7 +126,7 @@
         const op = e.target.closest('[data-open]');
         if (op && !e.target.closest('a')) { const [t, rid] = op.dataset.open.split(':'); App.openDetail(t, +rid); return; }
         const dis = e.target.closest('[data-discharge]');
-        if (dis) { await Store.update('Adimission', +dis.dataset.discharge, { status: 'Discharged', discharge_date: fmt.isoDT(new Date()) }); App.toast(`${esc(p.patient_fullname)} discharged`); return; }
+        if (dis) { await Store.update('admission', +dis.dataset.discharge, { status: 'Discharged', discharge_date: fmt.isoDT(new Date()) }); App.toast(`${esc(p.full_name)} discharged`); return; }
         const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
         const act = a.dataset.act;
         if (act === 'edit') return App.openForm('patient', id);

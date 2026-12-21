@@ -1,0 +1,96 @@
+/* =========================================================================
+   AHMEDCARE · رعاية — clinical identity layer
+   Clean white wards, hospital blue, care green, signal red for alerts.
+   Signature motifs: the medical cross, the vital-signs monitor line.
+   ========================================================================= */
+:root {
+  --bg: #f2f5f9; --bg-glow: rgba(18, 87, 176, .06);
+  --surface: #ffffff; --surface-2: #f7f9fc; --surface-3: #edf2f7;
+  --ink: #0f1f33; --ink-2: #3a4b63; --muted: #6a7a90; --faint: #a6b1c0;
+  --line: rgba(15, 31, 51, .08); --line-2: rgba(15, 31, 51, .13);
+  --accent: #1257b0; --accent-2: #2f8cf0; --accent-ink: #0b3f86; --accent-soft: rgba(18, 87, 176, .085);
+  --care: #0f9d74; --care-2: #35d49f; --care-soft: rgba(15, 157, 116, .1);
+  --coral: #d43f3a; --coral-soft: rgba(212, 63, 58, .1);
+  --amber: #d98a0b; --amber-soft: rgba(217, 138, 11, .12);
+  --violet: #6b57d2; --violet-soft: rgba(107, 87, 210, .1);
+  --sky: #0d8db3; --sky-soft: rgba(13, 141, 179, .1);
+  --mute: #7d8ba0; --mute-soft: rgba(125, 139, 160, .14);
+  --side: #0b2140; --side-2: #113463; --side-ink: #d4deec; --side-mute: #8299b9;
+  --r: 16px; --r-sm: 11px;
+  --sh-1: 0 1px 2px rgba(15, 31, 51, .05);
+  --sh-2: 0 1px 2px rgba(15, 31, 51, .04), 0 8px 24px -14px rgba(15, 31, 51, .14);
+  --sh-3: 0 24px 56px -22px rgba(11, 33, 64, .35), 0 2px 6px rgba(11, 33, 64, .06);
+  --font: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Lexend', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --arabic: 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
+  --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M16.5 13h3v3.5H23v3h-3.5V23h-3v-3.5H13v-3h3.5z' fill='%23ffffff'/%3E%3C/svg%3E");
+  --cross-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cpath d='M17.25 15h1.5v2.25H21v1.5h-2.25V21h-1.5v-2.25H15v-1.5h2.25z' fill='%231257b0'/%3E%3C/svg%3E");
+  /* code panels */
+  --code-bg: #0c1b30; --code-bg-2: #10233d; --code-line: rgba(255, 255, 255, .07); --code-ink: #e1e9f4; --code-mute: #6b80a0;
+  --sx-k: #7cc4ff; --sx-f: #c4a9ff; --sx-s: #7ee2b8; --sx-n: #ffb27a; --sx-t: #6fd6e8; --sx-c: #6b80a0; --sx-p: #9fb2cc;
+  --glow: rgba(18, 87, 176, .05);
+}
+[data-theme='dark'] {
+  --bg: #07101c; --bg-glow: rgba(47, 140, 240, .06);
+  --surface: #0d1929; --surface-2: #112033; --surface-3: #17293f;
+  --ink: #e7eef7; --ink-2: #b6c4d6; --muted: #8193aa; --faint: #4d5f77;
+  --line: rgba(255, 255, 255, .07); --line-2: rgba(255, 255, 255, .12);
+  --accent: #5aa9ff; --accent-2: #8cc4ff; --accent-ink: #c8e2ff; --accent-soft: rgba(90, 169, 255, .14);
+  --care: #35d49f; --care-2: #7ee2b8; --care-soft: rgba(53, 212, 159, .13);
+  --coral: #ff6b62; --coral-soft: rgba(255, 107, 98, .14);
+  --amber: #f4b23f; --amber-soft: rgba(244, 178, 63, .14);
+  --violet: #a99bff; --violet-soft: rgba(169, 155, 255, .14);
+  --sky: #4cc9e8; --sky-soft: rgba(76, 201, 232, .14);
+  --side: #050d19; --side-2: #0c2242;
+  --code-bg: #050d19; --code-bg-2: #091628;
+  --glow: rgba(90, 169, 255, .08);
+}
+body { letter-spacing: 0; }
+::selection { background: rgba(47, 140, 240, .22); }
+
+/* ---------- type: Lexend, built for readability ---------- */
+.page-head h1 { font-weight: 600; letter-spacing: -.025em; font-size: 34px; }
+.hero h1, .db-hero h2 { font-weight: 600; letter-spacing: -.025em; }
+.kpi > b, .hero-num, .db-tile-n b, .db-hero-stats b, .plan-sum b { font-weight: 600; letter-spacing: -.02em; }
+.hero-title, .brand-t b { font-weight: 600; }
+.hero h1 em, .db-hero h2 em { font-style: normal; }
+.hero h1 em { color: #a8dcff; }
+.db-hero h2 em { background-image: linear-gradient(90deg, #8cc4ff, #7ee2b8, #8cc4ff); }
+
+/* section labels carry a small medical cross */
+.eyebrow { color: var(--accent); }
+.eyebrow::before { content: ''; width: 9px; height: 9px; flex: none; background: var(--care); clip-path: polygon(35% 0, 65% 0, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0 65%, 0 35%, 35% 35%); }
+
+/* ---------- sidebar: ward navy ---------- */
+.brand-t b { display: flex; align-items: baseline; gap: 8px; font-size: 19px; letter-spacing: -.02em; white-space: nowrap; }
+.brand-ar { font: 600 12.5px/1 var(--arabic); color: var(--side-mute); letter-spacing: 0; padding: 3px 7px 4px; border-radius: 6px; background: rgba(255, 255, 255, .07); }
+.nav-badge { color: #062b57; }
+.side::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 220px; pointer-events: none; background-image: var(--cross); background-size: 36px 36px; opacity: .045;
+  -webkit-mask-image: linear-gradient(0deg, #000, transparent); mask-image: linear-gradient(0deg, #000, transparent); }
+
+/* ---------- banners: hospital blue with cross lattice and a monitor line ---------- */
+.hero::after, .db-hero::before { background-image: var(--cross); background-size: 36px 36px; opacity: .08; animation: none; }
+.hero-bg { left: 52%; opacity: .7; -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%); mask-image: linear-gradient(90deg, transparent, #000 25%); }
+@media (max-width: 860px) { .hero-bg { left: 0; top: auto; height: 34%; opacity: .45; } }
+.ecg { stroke: #7ee2b8; stroke-width: 2.2; filter: drop-shadow(0 0 5px rgba(126, 226, 184, .65)); }
+.profile-bg::after { content: ''; position: absolute; inset: 0; background-image: var(--cross); background-size: 36px 36px; opacity: .1; }
+.cn-p { fill: #7ee2b8; filter: drop-shadow(0 0 4px #35d49f); }
+
+/* faint cross lattice behind every page, top-right */
+.main::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background-image: var(--cross-ink); background-size: 36px 36px; opacity: .07;
+  -webkit-mask-image: radial-gradient(700px 420px at 100% 0, #000, transparent 75%); mask-image: radial-gradient(700px 420px at 100% 0, #000, transparent 75%); }
+[data-theme='dark'] .main::before { background-image: var(--cross); opacity: .035; }
+
+/* ---------- details ---------- */
+.route-bar { background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--care-2)); box-shadow: 0 0 8px var(--accent-2); }
+.er-t header { background: linear-gradient(120deg, #1a5fb4, #0f3d7a); }
+.ok-burst { background: linear-gradient(140deg, var(--care-2), var(--care)); box-shadow: 0 12px 30px -10px var(--care); }
+.ok-burst::after { border-color: var(--care); }
+.ok-dot { background: var(--care); box-shadow: 0 0 0 4px var(--care-soft); }
+.chk.ok .chk-st { background: var(--care); }
+.chk-gs em.ok { color: var(--care); background: var(--care-soft); }
+.score-ring { background: conic-gradient(var(--care) calc(var(--p) * 1%), var(--surface-3) 0); }
+.conn-dot { background: var(--care); }
+.toast { border-left: 3px solid var(--care-2); }
+* { scrollbar-color: color-mix(in srgb, var(--accent) 28%, transparent) transparent; }

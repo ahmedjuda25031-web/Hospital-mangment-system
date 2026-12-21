@@ -12,34 +12,34 @@
     { group: 'Basics', icon: 'table', items: [
       ['Newest patients', 'SELECT * with ORDER BY and LIMIT', `SELECT *\nFROM patient\nORDER BY registration_date DESC\nLIMIT 25;`],
       ['Patients by blood type', 'GROUP BY with COUNT', `SELECT blood_type, COUNT(*) AS patients\nFROM patient\nGROUP BY blood_type\nORDER BY patients DESC;`],
-      ['Search by name', 'Pattern matching with LIKE', `SELECT patient_id, patient_fullname, phone, email\nFROM patient\nWHERE patient_fullname LIKE '%Ali%'\nORDER BY patient_fullname;`],
+      ['Search by name', 'Pattern matching with LIKE', `SELECT patient_id, full_name, phone, email\nFROM patient\nWHERE full_name LIKE '%Ali%'\nORDER BY full_name;`],
       ['Ages of staff salaries', 'CASE expression buckets', `SELECT CASE\n         WHEN salary >= 3000000 THEN 'Senior band'\n         WHEN salary >= 1500000 THEN 'Middle band'\n         ELSE 'Entry band'\n       END AS band,\n       COUNT(*) AS staff,\n       ROUND(AVG(salary)) AS avg_salary\nFROM employee\nGROUP BY band\nORDER BY avg_salary DESC;`],
     ] },
     { group: 'Joins', icon: 'link', items: [
-      ['Upcoming appointments', '4-table INNER JOIN', `SELECT a.appointment_date, a.appointment_time,\n       p.patient_fullname AS patient,\n       e.employee_fullname AS doctor,\n       d.department_name, a.status\nFROM appointment a\nJOIN patient p ON p.patient_id = a.patient_id\nJOIN employee e ON e.employee_id = a.employee_id\nJOIN Departments d ON d.department_id = e.department_id\nWHERE a.appointment_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 7 DAY\nORDER BY a.appointment_date, a.appointment_time;`],
-      ['Who is in which bed', '5 tables from admission to building', `SELECT b.building_name, f.floor_number AS floor, r.room_number,\n       r.room_type, p.patient_fullname,\n       DATEDIFF(NOW(), ad.admission_date) AS days_in\nFROM Adimission ad\nJOIN patient p   ON p.patient_id = ad.patient_id\nJOIN Room r      ON r.room_id = ad.room_id\nJOIN Floors f    ON f.floor_id = r.floor_id\nJOIN buildings b ON b.building_id = r.building_id\nWHERE ad.status = 'Admitted'\nORDER BY days_in DESC;`],
-      ['Prescription lines with cost', 'Join + calculated column', `SELECT pr.prescription_id, p.patient_fullname,\n       m.medicine_name, pi.quantity, pi.frequency,\n       pi.quantity * m.unit_price AS line_cost\nFROM prescriptionitem pi\nJOIN prescription pr ON pr.prescription_id = pi.prescriotion_id\nJOIN medicine m      ON m.medicine_id = pi.medicine_id\nJOIN patient p       ON p.patient_id = pr.patient_id\nORDER BY pr.prescription_id DESC\nLIMIT 40;`],
+      ['Upcoming appointments', '4-table INNER JOIN', `SELECT a.appointment_date, a.appointment_time,\n       p.full_name AS patient,\n       e.full_name AS doctor,\n       d.department_name, a.status\nFROM appointment a\nJOIN patient p ON p.patient_id = a.patient_id\nJOIN employee e ON e.employee_id = a.employee_id\nJOIN department d ON d.department_id = e.department_id\nWHERE a.appointment_date BETWEEN CURDATE() AND CURDATE() + INTERVAL 7 DAY\nORDER BY a.appointment_date, a.appointment_time;`],
+      ['Who is in which bed', '5 tables from admission to building', `SELECT b.building_name, f.floor_number AS floor, r.room_number,\n       r.room_type, p.full_name,\n       DATEDIFF(NOW(), ad.admission_date) AS days_in\nFROM admission ad\nJOIN patient p   ON p.patient_id = ad.patient_id\nJOIN room r      ON r.room_id = ad.room_id\nJOIN floors f    ON f.floor_id = r.floor_id\nJOIN buildings b ON b.building_id = r.building_id\nWHERE ad.status = 'Admitted'\nORDER BY days_in DESC;`],
+      ['Prescription lines with cost', 'Join + calculated column', `SELECT pr.prescription_id, p.full_name,\n       m.medicine_name, pi.quantity, pi.frequency,\n       pi.quantity * m.unit_price AS line_cost\nFROM prescriptionitem pi\nJOIN prescription pr ON pr.prescription_id = pi.prescription_id\nJOIN medicine m      ON m.medicine_id = pi.medicine_id\nJOIN patient p       ON p.patient_id = pr.patient_id\nORDER BY pr.prescription_id DESC\nLIMIT 40;`],
       ['Buildings without a lab', 'LEFT JOIN … IS NULL (anti-join)', `SELECT b.building_name, b.building_type\nFROM buildings b\nLEFT JOIN laboratory l ON l.building_id = b.building_id\nWHERE l.laboratory_id IS NULL;`],
     ] },
     { group: 'Reports', icon: 'chart', items: [
       ['Monthly revenue', 'Conditional SUM by month — try the Chart tab', `SELECT DATE_FORMAT(invoice_date, '%Y-%m') AS month,\n       SUM(CASE WHEN status = 'Paid' THEN total_amount ELSE 0 END) AS collected,\n       SUM(total_amount) AS billed,\n       COUNT(*) AS invoices\nFROM invoice\nGROUP BY month\nORDER BY month;`],
-      ['Busiest doctors', 'Aggregates over a join', `SELECT e.employee_fullname, e.job_title,\n       COUNT(*) AS appointments,\n       SUM(a.status = 'Completed') AS completed,\n       ROUND(100 * SUM(a.status = 'No-show') / COUNT(*), 1) AS no_show_pct\nFROM appointment a\nJOIN employee e ON e.employee_id = a.employee_id\nGROUP BY e.employee_id, e.employee_fullname, e.job_title\nORDER BY appointments DESC\nLIMIT 10;`],
-      ['Bed occupancy by room type', 'LEFT JOIN with extra ON condition', `SELECT r.room_type,\n       COUNT(DISTINCT r.room_id) AS beds,\n       COUNT(ad.adimission_id) AS occupied,\n       ROUND(100 * COUNT(ad.adimission_id) / COUNT(DISTINCT r.room_id), 1) AS occupancy_pct\nFROM Room r\nLEFT JOIN Adimission ad\n       ON ad.room_id = r.room_id AND ad.status = 'Admitted'\nWHERE r.room_type LIKE '%Ward%' OR r.room_type LIKE '%Intensive Care%'\nGROUP BY r.room_type\nORDER BY occupancy_pct DESC;`],
+      ['Busiest doctors', 'Aggregates over a join', `SELECT e.full_name, e.job_title,\n       COUNT(*) AS appointments,\n       SUM(a.status = 'Completed') AS completed,\n       ROUND(100 * SUM(a.status = 'No-show') / COUNT(*), 1) AS no_show_pct\nFROM appointment a\nJOIN employee e ON e.employee_id = a.employee_id\nGROUP BY e.employee_id, e.full_name, e.job_title\nORDER BY appointments DESC\nLIMIT 10;`],
+      ['Bed occupancy by room type', 'LEFT JOIN with extra ON condition', `SELECT r.room_type,\n       COUNT(DISTINCT r.room_id) AS beds,\n       COUNT(ad.admission_id) AS occupied,\n       ROUND(100 * COUNT(ad.admission_id) / COUNT(DISTINCT r.room_id), 1) AS occupancy_pct\nFROM room r\nLEFT JOIN admission ad\n       ON ad.room_id = r.room_id AND ad.status = 'Admitted'\nWHERE r.room_type IN ('Ward', 'Private', 'ICU', 'Recovery', 'Emergency Bay')\nGROUP BY r.room_type\nORDER BY occupancy_pct DESC;`],
       ['Salary by job title', 'MIN / AVG / MAX', `SELECT job_title, COUNT(*) AS staff,\n       MIN(salary) AS lowest, ROUND(AVG(salary)) AS average, MAX(salary) AS highest\nFROM employee\nGROUP BY job_title\nORDER BY average DESC;`],
-      ['Most prescribed medicines', 'SUM + COUNT DISTINCT', `SELECT m.medicine_name,\n       SUM(pi.quantity) AS units,\n       COUNT(DISTINCT pi.prescriotion_id) AS prescriptions,\n       SUM(pi.quantity * m.unit_price) AS value\nFROM prescriptionitem pi\nJOIN medicine m ON m.medicine_id = pi.medicine_id\nGROUP BY m.medicine_id, m.medicine_name\nORDER BY units DESC\nLIMIT 10;`],
+      ['Most prescribed medicines', 'SUM + COUNT DISTINCT', `SELECT m.medicine_name,\n       SUM(pi.quantity) AS units,\n       COUNT(DISTINCT pi.prescription_id) AS prescriptions,\n       SUM(pi.quantity * m.unit_price) AS value\nFROM prescriptionitem pi\nJOIN medicine m ON m.medicine_id = pi.medicine_id\nGROUP BY m.medicine_id, m.medicine_name\nORDER BY units DESC\nLIMIT 10;`],
       ['Busiest weekdays', 'Date functions', `SELECT DAYNAME(appointment_date) AS weekday,\n       COUNT(*) AS appointments\nFROM appointment\nGROUP BY weekday, DAYOFWEEK(appointment_date)\nORDER BY DAYOFWEEK(appointment_date);`],
     ] },
     { group: 'Subqueries', icon: 'layers', items: [
-      ['Patients with overdue bills', 'Correlated subquery + EXISTS', `SELECT p.patient_fullname, p.phone,\n       (SELECT SUM(i.total_amount) FROM invoice i\n        WHERE i.patient_id = p.patient_id\n          AND i.status IN ('Pending', 'Overdue')) AS outstanding\nFROM patient p\nWHERE EXISTS (SELECT 1 FROM invoice i\n              WHERE i.patient_id = p.patient_id AND i.status = 'Overdue')\nORDER BY outstanding DESC;`],
+      ['Patients with overdue bills', 'Correlated subquery + EXISTS', `SELECT p.full_name, p.phone,\n       (SELECT SUM(i.total_amount) FROM invoice i\n        WHERE i.patient_id = p.patient_id\n          AND i.status IN ('Pending', 'Overdue')) AS outstanding\nFROM patient p\nWHERE EXISTS (SELECT 1 FROM invoice i\n              WHERE i.patient_id = p.patient_id AND i.status = 'Overdue')\nORDER BY outstanding DESC;`],
       ['Above-average invoices', 'Scalar subquery', `SELECT invoice_id, patient_id, total_amount, status\nFROM invoice\nWHERE total_amount > (SELECT AVG(total_amount) FROM invoice)\nORDER BY total_amount DESC\nLIMIT 20;`],
-      ['Patients never seen', 'NOT IN subquery', `SELECT patient_id, patient_fullname, registration_date\nFROM patient\nWHERE patient_id NOT IN (SELECT patient_id FROM appointment)\nORDER BY registration_date DESC;`],
+      ['Patients never seen', 'NOT IN subquery', `SELECT patient_id, full_name, registration_date\nFROM patient\nWHERE patient_id NOT IN (SELECT patient_id FROM appointment)\nORDER BY registration_date DESC;`],
       ['Visit-count buckets', 'Derived table in FROM', `SELECT CASE WHEN visits = 0 THEN '0 visits'\n            WHEN visits <= 2 THEN '1-2 visits'\n            WHEN visits <= 5 THEN '3-5 visits'\n            ELSE '6+ visits' END AS bucket,\n       COUNT(*) AS patients\nFROM (SELECT p.patient_id, COUNT(a.appointment_id) AS visits\n      FROM patient p\n      LEFT JOIN appointment a ON a.patient_id = p.patient_id\n      GROUP BY p.patient_id) AS v\nGROUP BY bucket\nORDER BY bucket;`],
     ] },
     { group: 'Data quality', icon: 'shield', items: [
       ['Orphaned appointments', 'Referential-integrity check', `-- Rows whose foreign key points at nothing (should be 0)\nSELECT a.*\nFROM appointment a\nLEFT JOIN patient p ON p.patient_id = a.patient_id\nWHERE p.patient_id IS NULL;`],
-      ['Room vs floor building', 'Finds 3NF update anomalies', `-- Room stores building_id AND floor_id, but a floor already\n-- belongs to a building. If they disagree, the data is inconsistent.\nSELECT r.room_id, r.room_number,\n       r.building_id AS room_says, f.building_id AS floor_says\nFROM Room r\nJOIN Floors f ON f.floor_id = r.floor_id\nWHERE r.building_id <> f.building_id;`],
+      ['Room vs floor building', 'Finds 3NF update anomalies', `-- Room stores building_id AND floor_id, but a floor already\n-- belongs to a building. If they disagree, the data is inconsistent.\nSELECT r.room_id, r.room_number,\n       r.building_id AS room_says, f.building_id AS floor_says\nFROM room r\nJOIN floors f ON f.floor_id = r.floor_id\nWHERE r.building_id <> f.building_id;`],
       ['Paid but no payment date', 'Business-rule check', `SELECT invoice_id, status, payment_method, payment_date\nFROM invoice\nWHERE status = 'Paid' AND payment_date IS NULL;`],
-      ['Duplicate phone numbers', 'GROUP BY … HAVING COUNT > 1', `SELECT phone, COUNT(*) AS patients,\n       GROUP_CONCAT(patient_fullname SEPARATOR ', ') AS names\nFROM patient\nWHERE phone IS NOT NULL\nGROUP BY phone\nHAVING COUNT(*) > 1;`],
+      ['Duplicate phone numbers', 'GROUP BY … HAVING COUNT > 1', `SELECT phone, COUNT(*) AS patients,\n       GROUP_CONCAT(full_name SEPARATOR ', ') AS names\nFROM patient\nWHERE phone IS NOT NULL\nGROUP BY phone\nHAVING COUNT(*) > 1;`],
     ] },
     { group: 'Modify data', icon: 'edit', items: [
       ['Insert a medicine', 'INSERT … VALUES', `INSERT INTO medicine (medicine_name, unit_price, description)\nVALUES ('Cetirizine 10mg', 1500, 'Antihistamine for allergies');\n\nSELECT * FROM medicine WHERE medicine_id = LAST_INSERT_ID();`],
@@ -53,12 +53,12 @@
       ['Table DDL', 'SHOW CREATE TABLE', 'SHOW CREATE TABLE prescriptionitem;'],
       ['Storage per table', 'SHOW TABLE STATUS', 'SHOW TABLE STATUS;'],
       ['Indexes', 'SHOW INDEX', 'SHOW INDEX FROM appointment;'],
-      ['Query plan', 'EXPLAIN shows how it runs', `EXPLAIN\nSELECT p.patient_fullname, COUNT(*) AS visits\nFROM appointment a\nJOIN patient p ON p.patient_id = a.patient_id\nWHERE a.status = 'Completed'\nGROUP BY p.patient_id\nORDER BY visits DESC\nLIMIT 5;`],
+      ['Query plan', 'EXPLAIN shows how it runs', `EXPLAIN\nSELECT p.full_name, COUNT(*) AS visits\nFROM appointment a\nJOIN patient p ON p.patient_id = a.patient_id\nWHERE a.status = 'Completed'\nGROUP BY p.patient_id\nORDER BY visits DESC\nLIMIT 5;`],
     ] },
   ];
   App.SQL_EXAMPLES = EX;
 
-  const DEFAULT = `-- Welcome to the AhmedCare SQL console.\n-- Press Ctrl+Enter to run. Open Examples on the left for more.\nSELECT d.department_name,\n       COUNT(a.appointment_id) AS appointments,\n       SUM(a.status = 'Completed') AS completed,\n       ROUND(100 * SUM(a.status = 'No-show') / COUNT(*), 1) AS no_show_pct\nFROM appointment a\nJOIN employee e    ON e.employee_id = a.employee_id\nJOIN Departments d ON d.department_id = e.department_id\nGROUP BY d.department_name\nORDER BY appointments DESC;`;
+  const DEFAULT = `-- Welcome to the AhmedCare SQL console.\n-- Press Ctrl+Enter to run. Open Examples on the left for more.\nSELECT d.department_name,\n       COUNT(a.appointment_id) AS appointments,\n       SUM(a.status = 'Completed') AS completed,\n       ROUND(100 * SUM(a.status = 'No-show') / COUNT(*), 1) AS no_show_pct\nFROM appointment a\nJOIN employee e    ON e.employee_id = a.employee_id\nJOIN department d ON d.department_id = e.department_id\nGROUP BY d.department_name\nORDER BY appointments DESC;`;
 
   const S = {
     text: localStorage.getItem('ahmedcare.sql.text') || DEFAULT,
@@ -341,7 +341,14 @@
         await new Promise((r) => setTimeout(r, 30));
         const t0 = performance.now();
         try {
-          const out = await Sql.execute(q, { plan: true });
+          /* connected to MySQL: changes are made in MySQL itself (in one transaction), then the app reloads */
+          const writes = Store.live === 'mysql' && stmts && stmts.some((s) => ['insert', 'update', 'delete'].includes(s.type));
+          const out = writes ? await (async () => {
+            const t1 = performance.now(); const r = await Store._req('POST', '/_sql', { sql: q }); await Store.reloadAll(); const ms = performance.now() - t1;
+            return { results: r.results.map((x, i) => { const st = stmts[i] || {}; return x.affected != null
+              ? { kind: 'write', verb: String(st.type || 'update').toUpperCase(), table: SCHEMA[st.table] ? st.table : (Sql.table ? Sql.table(st.table) : st.table), affected: x.affected, matched: x.affected, insertId: x.insertId, ms, text: st.text || '' }
+              : { kind: 'msg', msg: `${x.rows} rows read in MySQL`, text: st.text || '' }; }) };
+          })() : await Sql.execute(q, { plan: true });
           S.out = out; S.sel = out.results.length - 1; S.sort = null; S.chart = {};
           const last = out.results[S.sel];
           if (last.kind === 'plan') S.tab = 'plan'; else if (S.tab === 'plan' && !opts.keepTab) S.tab = 'results'; else if (last.ddl) S.tab = 'ddl'; else if (S.tab === 'ddl') S.tab = 'results';

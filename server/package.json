@@ -1,0 +1,14 @@
+{
+  "name": "ahmedcare-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serves AhmedCare OS on top of the MySQL Hospital database",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "load": "node load-sql.js"
+  },
+  "dependencies": {
+    "mysql2": "^3.11.0"
+  }
+}

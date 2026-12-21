@@ -8,24 +8,23 @@
   const esc = fmt.esc;
 
   /* ----------------------- Computed / derived columns ----------------------- */
-  const isOccupied = (roomId) => Store.all('Adimission').some((a) => +a.room_id === +roomId && a.status === 'Admitted');
-  const rxTotal = (rxId) => Store.where('prescriptionitem', 'prescriotion_id', rxId).reduce((a, it) => a + (Store.get('medicine', it.medicine_id)?.unit_price || 0) * it.quantity, 0);
+  const isOccupied = (roomId) => Store.all('admission').some((a) => +a.room_id === +roomId && a.status === 'Admitted');
+  const rxTotal = (rxId) => Store.where('prescriptionitem', 'prescription_id', rxId).reduce((a, it) => a + (Store.get('medicine', it.medicine_id)?.unit_price || 0) * it.quantity, 0);
   App.rxTotal = rxTotal;
   const COMPUTED = {
     patient: [{ label: 'Visits', align: 'r', get: (r) => Store.where('appointment', 'patient_id', r.patient_id).length, render: (v) => `<span class="num">${v}</span>` }],
     employee: [{ label: 'Patients seen', align: 'r', get: (r) => Store.where('appointment', 'employee_id', r.employee_id).filter((a) => a.status === 'Completed').length, render: (v) => `<span class="num">${v || '<span class=faint>—</span>'}</span>` }],
-    Departments: [{ label: 'Staff', align: 'r', get: (r) => Store.where('employee', 'department_id', r.department_id).length, render: (v) => `<span class="num">${v}</span>` },
-      { label: 'Labs in building', align: 'r', get: (r) => Store.where('laboratory', 'building_id', r.building_id).length, render: (v) => `<span class="num">${v}</span>` }],
-    buildings: [{ label: 'Floors', align: 'r', get: (r) => Store.where('Floors', 'building_id', r.building_id).length, render: (v) => `<span class="num">${v}</span>` },
-      { label: 'Rooms', align: 'r', get: (r) => Store.where('Room', 'building_id', r.building_id).length, render: (v) => `<span class="num">${v}</span>` }],
-    Floors: [{ label: 'Rooms', align: 'r', get: (r) => Store.where('Room', 'floor_id', r.floor_id).length, render: (v) => `<span class="num">${v}</span>` }],
-    Room: [{ label: 'Occupancy', get: (r) => (BED_TYPES.includes(r.room_type) ? (isOccupied(r.room_id) ? 2 : 1) : 0), render: (v) => (v === 2 ? App.chip('Occupied', 'coral') : v === 1 ? App.chip('Available', 'accent') : '<span class="faint">n/a</span>') }],
-    prescription: [{ label: 'Medicines', get: (r) => Store.where('prescriptionitem', 'prescriotion_id', r.prescription_id).length,
-      render: (v, r) => { const its = Store.where('prescriptionitem', 'prescriotion_id', r.prescription_id); return its.length ? `<span class="pill-stack">${its.slice(0, 2).map((it) => `<span class="pill-tag">${icon('pill', 12)}${esc((Store.get('medicine', it.medicine_id)?.medicine_name || '').split(' ')[0])}</span>`).join('')}${its.length > 2 ? `<span class="pill-tag more">+${its.length - 2}</span>` : ''}</span>` : '<span class="faint">No items</span>'; } },
+    department: [{ label: 'Staff', align: 'r', get: (r) => Store.where('employee', 'department_id', r.department_id).length, render: (v) => `<span class="num">${v}</span>` }],
+    buildings: [{ label: 'Floors', align: 'r', get: (r) => Store.where('floors', 'building_id', r.building_id).length, render: (v) => `<span class="num">${v}</span>` },
+      { label: 'Rooms', align: 'r', get: (r) => Store.where('room', 'building_id', r.building_id).length, render: (v) => `<span class="num">${v}</span>` }],
+    floors: [{ label: 'Rooms', align: 'r', get: (r) => Store.where('room', 'floor_id', r.floor_id).length, render: (v) => `<span class="num">${v}</span>` }],
+    Room: [{ label: 'Occupancy', get: (r) => (bedType(r.room_type) ? (isOccupied(r.room_id) ? 2 : 1) : 0), render: (v) => (v === 2 ? App.chip('Occupied', 'coral') : v === 1 ? App.chip('Available', 'accent') : '<span class="faint">n/a</span>') }],
+    prescription: [{ label: 'Medicines', get: (r) => Store.where('prescriptionitem', 'prescription_id', r.prescription_id).length,
+      render: (v, r) => { const its = Store.where('prescriptionitem', 'prescription_id', r.prescription_id); return its.length ? `<span class="pill-stack">${its.slice(0, 2).map((it) => `<span class="pill-tag">${icon('pill', 12)}${esc((Store.get('medicine', it.medicine_id)?.medicine_name || '').split(' ')[0])}</span>`).join('')}${its.length > 2 ? `<span class="pill-tag more">+${its.length - 2}</span>` : ''}</span>` : '<span class="faint">No items</span>'; } },
       { label: 'Cost', align: 'r', get: (r) => rxTotal(r.prescription_id), render: (v) => `<span class="num">${fmt.money(v)}</span>` }],
     prescriptionitem: [{ label: 'Line total', align: 'r', get: (r) => (Store.get('medicine', r.medicine_id)?.unit_price || 0) * r.quantity, render: (v) => `<span class="num">${fmt.money(v)}</span>` }],
     medicine: [{ label: 'Prescribed', align: 'r', get: (r) => Store.where('prescriptionitem', 'medicine_id', r.medicine_id).length, render: (v) => `<span class="num">${v}×</span>` }],
-    Adimission: [{ label: 'Stay', align: 'r', get: (r) => { const a = fmt.parse(r.admission_date), d = r.discharge_date ? fmt.parse(r.discharge_date) : new Date(); return a ? Math.max(0, Math.round((d - a) / 864e5)) : 0; }, render: (v) => `<span class="num">${v} d</span>` }],
+    admission: [{ label: 'Stay', align: 'r', get: (r) => { const a = fmt.parse(r.admission_date), d = r.discharge_date ? fmt.parse(r.discharge_date) : new Date(); return a ? Math.max(0, Math.round((d - a) / 864e5)) : 0; }, render: (v) => `<span class="num">${v} d</span>` }],
   };
   App.COMPUTED = COMPUTED;
 
@@ -46,16 +45,16 @@
       return tile('Today', t.length, 'sky', `${t.filter((r) => r.status === 'Scheduled').length} still to come`, 'n') + tile('Upcoming', rows.filter((r) => r.appointment_date > today && r.status === 'Scheduled').length, 'violet', 'scheduled ahead', 'n')
         + tile('Completion rate', closed ? (done / closed) * 100 : 0, 'accent', 'of past appointments', 'pct') + tile('No-shows', rows.filter((r) => r.status === 'No-show').length, 'amber', 'all time', 'n');
     }
-    if (table === 'Adimission') {
-      const rows = Store.all('Adimission'); const cur = rows.filter((r) => r.status === 'Admitted');
-      const beds = Store.all('Room').filter((r) => BED_TYPES.includes(r.room_type)).length;
+    if (table === 'admission') {
+      const rows = Store.all('admission'); const cur = rows.filter((r) => r.status === 'Admitted');
+      const beds = Store.all('room').filter((r) => bedType(r.room_type)).length;
       const los = rows.filter((r) => r.discharge_date).map((r) => (fmt.parse(r.discharge_date) - fmt.parse(r.admission_date)) / 864e5);
       return tile('Currently admitted', cur.length, 'coral', 'inpatients right now', 'n') + tile('Bed occupancy', beds ? (cur.length / beds) * 100 : 0, 'amber', `${cur.length} of ${beds} beds`, 'pct')
         + tile('Avg. length of stay', los.length ? (los.reduce((a, b) => a + b, 0) / los.length).toFixed(1) + ' days' : '—', 'violet', 'discharged patients') + tile('Total admissions', rows.length, 'accent', 'all time', 'n');
     }
     if (table === 'employee') {
-      const rows = Store.all('employee'); const docs = rows.filter((r) => DOCTOR_TITLES.includes(r.job_title));
-      return tile('Total staff', rows.length, 'accent', `${Store.count('Departments')} departments`, 'n') + tile('Doctors', docs.length, 'sky', 'physicians & surgeons', 'n')
+      const rows = Store.all('employee'); const docs = rows.filter((r) => isDoctor(r.job_title));
+      return tile('Total staff', rows.length, 'accent', `${Store.count('department')} departments`, 'n') + tile('Doctors', docs.length, 'sky', 'physicians & surgeons', 'n')
         + tile('Nursing', rows.filter((r) => /Nurse/.test(r.job_title)).length, 'violet', 'nurses & head nurses', 'n') + tile('Monthly payroll', sum(rows, 'salary'), 'amber', 'gross salaries', 'money');
     }
     if (table === 'patient') {
@@ -68,7 +67,7 @@
 
   /* ------------------------------- Table state ------------------------------- */
   const STATE = {};
-  const st = (t) => (STATE[t] = STATE[t] || { q: '', sort: { key: SCHEMA[t].pk, dir: ['appointment', 'invoice', 'Adimission', 'medicalrecord', 'prescription', 'patient'].includes(t) ? -1 : 1 }, page: 1, per: 15, filters: {}, sel: new Set() });
+  const st = (t) => (STATE[t] = STATE[t] || { q: '', sort: { key: SCHEMA[t].pk, dir: ['appointment', 'invoice', 'admission', 'medicalrecord', 'prescription', 'patient'].includes(t) ? -1 : 1 }, page: 1, per: 15, filters: {}, sel: new Set() });
 
   function rowsFor(table) {
     const s = SCHEMA[table], S = st(table), comp = COMPUTED[table] || [];
@@ -157,7 +156,7 @@
         currentRows = all.slice((S.page - 1) * S.per, S.page * S.per);
         tbody.innerHTML = currentRows.length ? currentRows.map((row, ri) => {
           const id = row[s.pk];
-          return `<tr data-id="${id}" class="${S.sel.has(+id) ? 'selected' : ''}" style="--i:${ri}">
+          return `<tr data-id="${id}" class="${S.sel.has(+id) ? 'selected' : ''}${App.lastChange && App.lastChange.t === t && App.lastChange.id === +id && Date.now() - App.lastChange.at < 2500 ? ' flash flash-' + App.lastChange.kind : ''}" style="--i:${ri}">
             <td class="chk" data-stop><label class="cb"><input type="checkbox" ${S.sel.has(+id) ? 'checked' : ''} data-sel="${id}"/><span></span></label></td>
             ${cols.map((f) => {
               if (f.key === s.primary && s.avatar) return `<td><div class="cell-main">${App.avatar(s.display(row, Store), 34)}<div><b>${esc(s.display(row, Store))}</b><small>${esc(s.sub ? s.sub(row, Store) : '')}</small></div></div></td>`;
@@ -245,14 +244,14 @@
     const avatar = s.avatar ? App.avatar(title, 52) : `<span class="dr-ic">${icon(s.icon, 24)}</span>`;
     App.drawer({
       html: `<header class="dr-head">${avatar}<div class="dr-t"><small>${esc(s.singular)} · <span class="mono">${s.pk} ${id}</span></small><h2>${esc(title)}</h2></div><button class="icon-btn" data-close>${icon('x')}</button></header>
-        <div class="dr-actions">${s.profile ? `<a class="btn primary sm" href="#/patient/${id}">${icon('user', 15)} Open profile</a>` : ''}<button class="btn ${s.profile ? 'ghost' : 'primary'} sm" data-edit>${icon('edit', 15)} Edit</button>${table === 'invoice' ? `<button class="btn ghost sm" data-print>${icon('printer', 15)} Print</button>` : ''}${table === 'invoice' && row.status !== 'Paid' ? `<button class="btn ghost sm" data-pay>${icon('check', 15)} Mark paid</button>` : ''}${table === 'Adimission' && row.status === 'Admitted' ? `<button class="btn ghost sm" data-discharge>${icon('logout', 15)} Discharge</button>` : ''}${table === 'appointment' && row.status === 'Scheduled' ? `<button class="btn ghost sm" data-complete>${icon('check', 15)} Mark completed</button>` : ''}${table === 'appointment' && row.status === 'Completed' && !Store.where('medicalrecord', 'appointment_id', id).length ? `<button class="btn ghost sm" data-record>${icon('clipboard', 15)} Add record</button>` : ''}${table === 'medicalrecord' && !Store.where('prescription', 'record_id', id).length ? `<button class="btn ghost sm" data-rx>${icon('rx', 15)} Prescribe</button>` : ''}<span class="grow"></span><button class="icon-btn sm danger-h" data-del title="Delete">${icon('trash', 16)}</button></div>
+        <div class="dr-actions">${s.profile ? `<a class="btn primary sm" href="#/patient/${id}">${icon('user', 15)} Open profile</a>` : ''}<button class="btn ${s.profile ? 'ghost' : 'primary'} sm" data-edit>${icon('edit', 15)} Edit</button>${table === 'invoice' ? `<button class="btn ghost sm" data-print>${icon('printer', 15)} Print</button>` : ''}${table === 'invoice' && row.status !== 'Paid' ? `<button class="btn ghost sm" data-pay>${icon('check', 15)} Mark paid</button>` : ''}${table === 'admission' && row.status === 'Admitted' ? `<button class="btn ghost sm" data-discharge>${icon('logout', 15)} Discharge</button>` : ''}${table === 'appointment' && row.status === 'Scheduled' ? `<button class="btn ghost sm" data-complete>${icon('check', 15)} Mark completed</button>` : ''}${table === 'appointment' && row.status === 'Completed' && !Store.where('medicalrecord', 'appointment_id', id).length ? `<button class="btn ghost sm" data-record>${icon('clipboard', 15)} Add record</button>` : ''}${table === 'medicalrecord' && !Store.where('prescription', 'record_id', id).length ? `<button class="btn ghost sm" data-rx>${icon('rx', 15)} Prescribe</button>` : ''}<span class="grow"></span><button class="icon-btn sm danger-h" data-del title="Delete">${icon('trash', 16)}</button></div>
         <div class="dr-body">${hero}<dl class="kv-grid">${fields}${comp}</dl>${related ? `<div class="dr-sec-h">Linked records</div>${related}` : ''}</div>`,
       width: 540,
       onMount: (d, close) => {
         d.querySelector('[data-edit]').onclick = () => { close(); table === 'prescription' ? App.prescriptionBuilder({ id }) : App.openForm(table, id); };
         d.querySelector('[data-del]').onclick = async () => { if (await App.deleteRecord(table, id)) close(); };
         d.querySelector('[data-pay]')?.addEventListener('click', async () => { const m = await pickPayment(); if (!m) return; await Store.update('invoice', id, { status: 'Paid', payment_method: m, payment_date: fmt.isoDT(new Date()) }); App.toast('Invoice marked as paid'); close(); App.openDetail(table, id); });
-        d.querySelector('[data-discharge]')?.addEventListener('click', async () => { await Store.update('Adimission', id, { status: 'Discharged', discharge_date: fmt.isoDT(new Date()) }); App.toast(`${esc(Store.label('patient', row.patient_id))} discharged — room is now free`); close(); });
+        d.querySelector('[data-discharge]')?.addEventListener('click', async () => { await Store.update('admission', id, { status: 'Discharged', discharge_date: fmt.isoDT(new Date()) }); App.toast(`${esc(Store.label('patient', row.patient_id))} discharged — room is now free`); close(); });
         d.querySelector('[data-print]')?.addEventListener('click', () => App.printInvoice(id));
         d.querySelector('[data-complete]')?.addEventListener('click', async () => { await Store.update('appointment', id, { status: 'Completed' }); App.toast('Appointment marked as completed', 'ok', { action: { label: 'Add record', run: () => App.create('medicalrecord', { patient_id: row.patient_id, employee_id: row.employee_id, appointment_id: id }) } }); close(); App.openDetail(table, id); });
         d.querySelector('[data-record]')?.addEventListener('click', () => { close(); App.create('medicalrecord', { patient_id: row.patient_id, employee_id: row.employee_id, appointment_id: id, record_date: row.appointment_date }); });
@@ -281,20 +280,20 @@
       return `<div class="hero-card appt"><div class="cal-leaf"><small>${d.toLocaleDateString('en', { month: 'short' })}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString('en', { weekday: 'short' })}</small></div><div><b class="hero-title">${fmt.time(r.appointment_time)}</b><p>${esc(r.reason || 'General consultation')}</p><div class="hero-meta">${App.chip(r.status, SCHEMA.appointment.fields.find((f) => f.key === 'status').tones[r.status])}<span>${fmt.rel(r.appointment_date + ' ' + r.appointment_time)}</span></div></div></div>`;
     }
     if (table === 'prescription') {
-      const items = Store.where('prescriptionitem', 'prescriotion_id', r.prescription_id);
+      const items = Store.where('prescriptionitem', 'prescription_id', r.prescription_id);
       return `<div class="rx-card"><div class="rx-head"><span class="rx-mark">℞</span><div><b>${esc(Store.label('patient', r.patient_id))}</b><small>${fmt.date(r.prescription_date)} · ${esc(Store.label('employee', r.employee_id))}</small></div></div>
         ${items.length ? items.map((it) => { const m = Store.get('medicine', it.medicine_id); return `<div class="rx-line"><span class="rx-pill">${icon('pill', 14)}</span><div><b>${esc(m?.medicine_name || '—')}</b><small>${esc(it.frequency)} · qty ${it.quantity}</small></div><span class="num">${fmt.money((m?.unit_price || 0) * it.quantity)}</span></div>`; }).join('') : '<p class="faint">No medicines on this prescription yet.</p>'}
         <div class="rx-total"><span>Total</span><b>${fmt.money(rxTotal(r.prescription_id))}</b></div></div>`;
     }
-    if (table === 'Adimission') {
+    if (table === 'admission') {
       const a = fmt.parse(r.admission_date), d = r.discharge_date ? fmt.parse(r.discharge_date) : new Date();
       const days = Math.max(0, (d - a) / 864e5);
       return `<div class="hero-card tone-${r.status === 'Admitted' ? 'coral' : 'accent'}"><small>${r.status === 'Admitted' ? 'In hospital for' : 'Length of stay'}</small><b class="hero-num">${days < 1 ? Math.round(days * 24) + ' hours' : days.toFixed(1) + ' days'}</b>
-        <div class="hero-meta">${App.chip(r.status, { Admitted: 'coral', Discharged: 'accent', Transferred: 'amber' }[r.status])}<span>${esc(Store.label('Room', r.room_id))} · ${esc(Store.get('Room', r.room_id)?.room_type || '')}</span></div></div>`;
+        <div class="hero-meta">${App.chip(r.status, { Admitted: 'coral', Discharged: 'accent' }[r.status])}<span>${esc(Store.label('room', r.room_id))} · ${esc(Store.get('room', r.room_id)?.room_type || '')}</span></div></div>`;
     }
-    if (table === 'Room') {
-      const cur = Store.all('Adimission').find((a) => +a.room_id === +r.room_id && a.status === 'Admitted');
-      return BED_TYPES.includes(r.room_type) ? `<div class="hero-card tone-${cur ? 'coral' : 'accent'}"><small>Current status</small><b class="hero-title">${cur ? 'Occupied' : 'Available'}</b>${cur ? `<div class="hero-meta"><a class="fk" href="#/patient/${cur.patient_id}">${App.avatar(Store.label('patient', cur.patient_id), 22, 'xs')}${esc(Store.label('patient', cur.patient_id))}</a><span>since ${fmt.dateShort(cur.admission_date)}</span></div>` : ''}</div>` : '';
+    if (table === 'room') {
+      const cur = Store.all('admission').find((a) => +a.room_id === +r.room_id && a.status === 'Admitted');
+      return bedType(r.room_type) ? `<div class="hero-card tone-${cur ? 'coral' : 'accent'}"><small>Current status</small><b class="hero-title">${cur ? 'Occupied' : 'Available'}</b>${cur ? `<div class="hero-meta"><a class="fk" href="#/patient/${cur.patient_id}">${App.avatar(Store.label('patient', cur.patient_id), 22, 'xs')}${esc(Store.label('patient', cur.patient_id))}</a><span>since ${fmt.dateShort(cur.admission_date)}</span></div>` : ''}</div>` : '';
     }
     if (table === 'medicine') return `<div class="hero-card tone-violet"><small>Unit price</small><b class="hero-num">${fmt.money(r.unit_price)}</b><div class="hero-meta"><span>${Store.where('prescriptionitem', 'medicine_id', r.medicine_id).length} prescription lines</span></div></div>`;
     return '';
@@ -305,9 +304,9 @@
     const r = Store.get('invoice', id), p = Store.get('patient', r.patient_id);
     const w = window.open('', '_blank', 'width=760,height=900');
     if (!w) return App.toast('Allow pop-ups to print invoices', 'err');
-    w.document.write(`<!DOCTYPE html><html><head><title>INV-${String(id).padStart(5, '0')}</title><style>body{font-family:system-ui,sans-serif;color:#0b1b1f;padding:48px;max-width:640px;margin:auto}h1{font-size:28px;margin:0}.row{display:flex;justify-content:space-between;align-items:flex-start;margin:24px 0}.muted{color:#6b7c80}.tot{font-size:32px;font-weight:700}table{width:100%;border-collapse:collapse;margin-top:24px}td{padding:10px 0;border-bottom:1px solid #e5e9e8}.badge{display:inline-block;padding:4px 10px;border-radius:99px;background:#e6f6f3;color:#06574e;font-weight:600;font-size:12px}</style></head><body>
-      <div class="row"><div>${App.LOGO.replace('url(#lg)', '#14b8a6')}<h1>AhmedCare Hospital</h1><div class="muted">Patient invoice</div></div><div style="text-align:right"><b>INV-${String(id).padStart(5, '0')}</b><div class="muted">${fmt.date(r.invoice_date)}</div><div class="badge">${esc(r.status)}</div></div></div>
-      <div class="row"><div><div class="muted">Billed to</div><b>${esc(p?.patient_fullname)}</b><div>${esc(p?.phone || '')}</div><div>${esc(p?.email || '')}</div></div><div style="text-align:right"><div class="muted">Payment</div><div>${esc(r.payment_method || '—')}</div><div>${r.payment_date ? fmt.date(r.payment_date) : 'Unpaid'}</div></div></div>
+    w.document.write(`<!DOCTYPE html><html><head><title>INV-${String(id).padStart(5, '0')}</title><style>body{font-family:system-ui,sans-serif;color:#0f1f33;padding:48px;max-width:640px;margin:auto}h1{font-size:28px;margin:0}.row{display:flex;justify-content:space-between;align-items:flex-start;margin:24px 0}.muted{color:#6b7c80}.tot{font-size:32px;font-weight:700}table{width:100%;border-collapse:collapse;margin-top:24px}td{padding:10px 0;border-bottom:1px solid #e5e9e8}.badge{display:inline-block;padding:4px 10px;border-radius:99px;background:#eaf3fd;color:#0b3f86;font-weight:600;font-size:12px}</style></head><body>
+      <div class="row"><div>${App.LOGO.replace('url(#lg)', '#1257b0')}<h1>AhmedCare Hospital</h1><div class="muted">Patient invoice</div></div><div style="text-align:right"><b>INV-${String(id).padStart(5, '0')}</b><div class="muted">${fmt.date(r.invoice_date)}</div><div class="badge">${esc(r.status)}</div></div></div>
+      <div class="row"><div><div class="muted">Billed to</div><b>${esc(p?.full_name)}</b><div>${esc(p?.phone || '')}</div><div>${esc(p?.email || '')}</div></div><div style="text-align:right"><div class="muted">Payment</div><div>${esc(r.payment_method || '—')}</div><div>${r.payment_date ? fmt.date(r.payment_date) : 'Unpaid'}</div></div></div>
       <table><tr><td>Medical services</td><td style="text-align:right">${fmt.money(r.total_amount)}</td></tr><tr><td><b>Total</b></td><td style="text-align:right" class="tot">${fmt.money(r.total_amount)}</td></tr></table>
       <p class="muted" style="margin-top:48px">Thank you for trusting us with your care.</p><script>setTimeout(()=>print(),300)<\/script></body></html>`);
     w.document.close();
@@ -318,7 +317,7 @@
     const existing = id ? Store.get('prescription', id) : null;
     const base = existing ? Object.assign({}, existing) : { prescription_date: fmt.iso(new Date()), patient_id: patient_id ?? '', record_id: record_id ?? '', employee_id: '' };
     if (!existing && record_id) { const rec = Store.get('medicalrecord', record_id); if (rec) { base.patient_id = rec.patient_id; base.employee_id = rec.employee_id; } }
-    let items = existing ? Store.where('prescriptionitem', 'prescriotion_id', id).map((it) => Object.assign({}, it)) : [{ medicine_id: '', quantity: 14, frequency: 'Twice daily' }];
+    let items = existing ? Store.where('prescriptionitem', 'prescription_id', id).map((it) => Object.assign({}, it)) : [{ medicine_id: '', quantity: 14, frequency: 'Twice daily' }];
     const FREQ = SCHEMA.prescriptionitem.fields.find((f) => f.key === 'frequency').options;
     App.modal({
       title: existing ? `Edit prescription Rx-${String(id).padStart(4, '0')}` : 'Write a prescription', subtitle: 'Creates one <span class="mono">prescription</span> row plus a <span class="mono">prescriptionitem</span> row per medicine',
@@ -332,7 +331,7 @@
         <div class="rx-sum"><span>Estimated cost</span><b id="rxSum"></b></div></div></div>`,
       footer: `<span class="grow"></span><button class="btn ghost" data-cancel>Cancel</button><button class="btn primary" data-save>${icon('check', 16)} ${existing ? 'Save prescription' : 'Issue prescription'}</button>`,
       onMount: (m, close) => {
-        const cbE = App.combo(m.querySelector('#cbE'), { table: 'employee', value: base.employee_id, preferFn: (r) => DOCTOR_TITLES.includes(r.job_title), placeholder: 'Search doctors…' });
+        const cbE = App.combo(m.querySelector('#cbE'), { table: 'employee', value: base.employee_id, preferFn: (r) => isDoctor(r.job_title), placeholder: 'Search doctors…' });
         const cbR = App.combo(m.querySelector('#cbR'), { table: 'medicalrecord', value: base.record_id, filterFn: (r) => !cbP || cbP.value === '' || +r.patient_id === +cbP.value, placeholder: 'Search records…',
           onChange: (v) => { const rec = Store.get('medicalrecord', v); if (rec && cbE.value === '') cbE.set(rec.employee_id); } });
         const cbP = App.combo(m.querySelector('#cbP'), { table: 'patient', value: base.patient_id, placeholder: 'Search patients…',
@@ -365,9 +364,9 @@
           if (!ok || !head.prescription_date) { m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); return; }
           try {
             let rxId = id;
-            if (existing) { await Store.update('prescription', id, head); for (const old of Store.where('prescriptionitem', 'prescriotion_id', id).slice()) await Store.remove('prescriptionitem', old.prescriptionitem_id); }
+            if (existing) { await Store.update('prescription', id, head); for (const old of Store.where('prescriptionitem', 'prescription_id', id).slice()) await Store.remove('prescriptionitem', old.prescriptionitem_id); }
             else rxId = (await Store.insert('prescription', head)).prescription_id;
-            for (const it of valid) await Store.insert('prescriptionitem', { frequency: it.frequency, quantity: +it.quantity, prescriotion_id: rxId, medicine_id: +it.medicine_id });
+            for (const it of valid) await Store.insert('prescriptionitem', { frequency: it.frequency, quantity: +it.quantity, prescription_id: rxId, medicine_id: +it.medicine_id });
             App.toast(`Prescription <b>Rx-${String(rxId).padStart(4, '0')}</b> ${existing ? 'updated' : 'issued'} with ${valid.length} medicine${valid.length > 1 ? 's' : ''}`, 'ok', { action: { label: 'View', run: () => App.openDetail('prescription', rxId) } });
             close();
           } catch (e) { App.toast(esc(e.message), 'err'); }

@@ -1,13 +1,13 @@
 /* =========================================================================
    AHMEDCARE · Data store
    Two interchangeable sources:
-     • local  – the hospital data (js/data.js) persisted in localStorage (works with zero backend)
+     • local  – demo data persisted in localStorage (works with zero backend)
      • api    – any REST backend:  GET /{table}  POST /{table}
                 PUT /{table}/{id}  DELETE /{table}/{id}
    All rows are cached in memory so the UI stays instant either way.
    ========================================================================= */
 (function () {
-  const KEY = 'ahmedcare.db.v3';  /* v3: real hospital data from MySQL (v2 held generated demo data) */
+  const KEY = 'ahmedcare.db.v3';
   const CFG = 'ahmedcare.api';
   const LOG = 'ahmedcare.sqllog';
   const q = (v) => (v == null || v === '' ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
@@ -32,6 +32,20 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
 
     async init() {
       try { this.log = JSON.parse(localStorage.getItem(LOG) || '[]'); this._seq = this.log.reduce((m, e) => Math.max(m, e.id || 0), 0); } catch { this.log = []; }
+      /* served by the AhmedCare server (server/server.js): always the user's MySQL database, never demo data */
+      if (window.AHMEDCARE_API) {
+        this.mode = 'api'; this.live = 'mysql'; this.apiBase = String(window.AHMEDCARE_API).replace(/\/$/, '');
+        try {
+          const info = await this._req('GET', '/_info'); this.dbInfo = info;
+          const results = await Promise.all(SCHEMA_ORDER.map((t) => this._req('GET', `/${t}`)));
+          SCHEMA_ORDER.forEach((t, i) => (this.data[t] = results[i]));
+        } catch (e) {
+          console.warn('MySQL unreachable', e); this.apiError = e.message || String(e);
+          SCHEMA_ORDER.forEach((t) => (this.data[t] = []));
+        }
+        this.reindex();
+        return;
+      }
       const cfg = JSON.parse(localStorage.getItem(CFG) || 'null');
       if (cfg && cfg.base) {
         this.mode = 'api'; this.apiBase = cfg.base.replace(/\/$/, '');
@@ -45,9 +59,6 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
           this.mode = 'local'; this.apiError = e.message || String(e);
         }
       }
-      /* A newer MySQL export replaces what this browser saved from an older one */
-      const VER = KEY + '.version';
-      if (localStorage.getItem(VER) !== String(window.DATA_VERSION)) { localStorage.removeItem(KEY); localStorage.setItem(VER, String(window.DATA_VERSION)); }
       const saved = localStorage.getItem(KEY);
       if (saved) { try { this.data = JSON.parse(saved); } catch { this.data = generateSeed(); } }
       else this.data = generateSeed();
@@ -59,7 +70,7 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
 
     async _req(method, path, body) {
       const res = await fetch(this.apiBase + path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-      if (!res.ok) throw new Error(`${method} ${path} → ${res.status}`);
+      if (!res.ok) { let m = `${method} ${path} → ${res.status}`; try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) {} throw new Error(m); }
       const txt = await res.text();
       return txt ? JSON.parse(txt) : null;
     },
@@ -157,6 +168,12 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
       if (!this._batch) { this.persist(); this.addLog(sqlDelete(t, id), { table: t }); if (tx) this.addLog('COMMIT;', { table: t }); this.emit(t, 'delete', { [pk]: id }); }
     },
 
+    /* reload every table from MySQL (after the SQL console changes data) */
+    async reloadAll() {
+      const results = await Promise.all(SCHEMA_ORDER.map((t) => this._req('GET', `/${t}`)));
+      SCHEMA_ORDER.forEach((t, i) => (this.data[t] = results[i]));
+      this.reindex(); this.emit('*', 'bulk');
+    },
     resetDemo() { localStorage.removeItem(KEY); this.data = generateSeed(); this.reindex(); this.persist(); this.emit('*', 'reset'); },
     setApi(base) { if (base) localStorage.setItem(CFG, JSON.stringify({ base })); else localStorage.removeItem(CFG); },
     getApi() { return (JSON.parse(localStorage.getItem(CFG) || 'null') || {}).base || ''; },
@@ -171,7 +188,7 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
     exportSQL() {
       const q = (v) => (v == null || v === '' ? 'NULL' : typeof v === 'number' ? v : `'${String(v).replace(/'/g, "''")}'`);
       const sqlType = { pk: 'INT AUTO_INCREMENT PRIMARY KEY', int: 'INT', fk: 'INT NOT NULL', text: 'VARCHAR(255)', select: 'VARCHAR(50)', phone: 'VARCHAR(30)', email: 'VARCHAR(120)', textarea: 'TEXT', money: 'DECIMAL(10,2)', date: 'DATE', time: 'TIME', datetime: 'DATETIME' };
-      const order = ['buildings', 'Floors', 'Departments', 'Room', 'patient', 'employee', 'appointment', 'medicalrecord', 'prescription', 'medicine', 'prescriptionitem', 'Adimission', 'invoice', 'laboratory'];
+      const order = ['buildings', 'floors', 'department', 'room', 'patient', 'employee', 'appointment', 'medicalrecord', 'prescription', 'medicine', 'prescriptionitem', 'admission', 'invoice', 'laboratory'];
       let out = '-- AhmedCare OS export · ' + new Date().toISOString() + '\nSET FOREIGN_KEY_CHECKS = 0;\n\n';
       order.forEach((t) => {
         const s = SCHEMA[t];
