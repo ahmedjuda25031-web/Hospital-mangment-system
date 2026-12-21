@@ -27,6 +27,17 @@ The front end is plain HTML, CSS and JavaScript with no framework or build step.
 Served this way, the app reads and writes only your MySQL data. If MySQL can't be reached it shows "MySQL not connected" instead of sample data.
 Opened without the server (for example `index.html` on its own), it runs on generated demo data stored in the browser.
 
+## The website (GitHub Pages)
+
+The `gh-pages` branch is the published website. It can't reach your MySQL, so it loads `data/hospital.json`, a snapshot exported from MySQL; changes made there stay in the visitor's browser. To refresh the snapshot, with the server running:
+
+```powershell
+cd server
+npm run snapshot
+```
+
+Then copy `data/hospital.json` to the `gh-pages` branch.
+
 ## What's inside
 
 | Page | What it does |

@@ -132,7 +132,7 @@
     const el = document.getElementById('modeCard'); if (!el) return;
     const api = Store.mode === 'api';
     const my = Store.live === 'mysql';
-    el.innerHTML = `<span class="mode-dot ${api && !Store.apiError ? 'live' : ''}"></span><div><b>${my ? (Store.apiError ? 'MySQL not connected' : `MySQL · ${esc(Store.dbInfo?.database || 'Hospital')}`) : api ? 'Live database' : 'Demo data'}</b><small>${my ? (Store.apiError ? 'Check server/.env' : esc(Store.dbInfo?.server || '')) : api ? esc(Store.apiBase) : 'Stored in this browser'}</small></div><a href="#/settings" class="icon-btn sm" title="Data settings">${icon('settings', 15)}</a>`;
+    el.innerHTML = `<span class="mode-dot ${api && !Store.apiError ? 'live' : ''}"></span><div><b>${my ? (Store.apiError ? 'MySQL not connected' : `MySQL · ${esc(Store.dbInfo?.database || 'Hospital')}`) : api ? 'Live database' : Store.snapshot ? 'MySQL snapshot' : 'Demo data'}</b><small>${my ? (Store.apiError ? 'Check server/.env' : esc(Store.dbInfo?.server || '')) : api ? esc(Store.apiBase) : Store.snapshot ? `Exported ${esc(fmt.date(Store.snapshot.exportedAt))}` : 'Stored in this browser'}</small></div><a href="#/settings" class="icon-btn sm" title="Data settings">${icon('settings', 15)}</a>`;
   }
 
   /* ------------------------------ Popover menus ------------------------------ */

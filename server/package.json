@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "load": "node load-sql.js"
+    "load": "node load-sql.js",
+    "snapshot": "node export-snapshot.js"
   },
   "dependencies": {
     "mysql2": "^3.11.0"

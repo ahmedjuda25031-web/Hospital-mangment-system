@@ -59,8 +59,20 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
           this.mode = 'local'; this.apiError = e.message || String(e);
         }
       }
-      const saved = localStorage.getItem(KEY);
-      if (saved) { try { this.data = JSON.parse(saved); } catch { this.data = generateSeed(); } }
+      /* a published copy (GitHub Pages) can carry a snapshot exported from MySQL: use it instead of demo data */
+      if (window.AHMEDCARE_SNAPSHOT) {
+        this.key = KEY + '.snapshot';
+        try {
+          const snap = await (await fetch(window.AHMEDCARE_SNAPSHOT, { cache: 'no-store' })).json();
+          this.snapshot = snap.meta || {};
+          const mine = JSON.parse(localStorage.getItem(this.key) || 'null');
+          /* keep this browser's own edits, unless a newer snapshot has been published since */
+          this.data = mine && mine.at === this.snapshot.exportedAt ? mine.data : snap.tables;
+        } catch (e) { console.warn('Snapshot unavailable', e); this.snapshot = null; }
+      }
+      const saved = this.snapshot ? null : localStorage.getItem(KEY);
+      if (this.snapshot) { /* loaded above */ }
+      else if (saved) { try { this.data = JSON.parse(saved); } catch { this.data = generateSeed(); } }
       else this.data = generateSeed();
       SCHEMA_ORDER.forEach((t) => (this.data[t] = this.data[t] || []));
       /* SQL semantics: an empty value is NULL */
@@ -75,7 +87,11 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
       return txt ? JSON.parse(txt) : null;
     },
 
-    persist() { if (this.mode === 'local' && !this._batch) localStorage.setItem(KEY, JSON.stringify(this.data)); },
+    persist() {
+      if (this.mode !== 'local' || this._batch) return;
+      if (this.snapshot) localStorage.setItem(this.key, JSON.stringify({ at: this.snapshot.exportedAt, data: this.data }));
+      else localStorage.setItem(KEY, JSON.stringify(this.data));
+    },
 
     /* ---------- SQL activity log: every write the app makes, as real SQL ---------- */
     addLog(sql, extra = {}) {
@@ -174,7 +190,7 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
       SCHEMA_ORDER.forEach((t, i) => (this.data[t] = results[i]));
       this.reindex(); this.emit('*', 'bulk');
     },
-    resetDemo() { localStorage.removeItem(KEY); this.data = generateSeed(); this.reindex(); this.persist(); this.emit('*', 'reset'); },
+    resetDemo() { if (this.snapshot) { localStorage.removeItem(this.key); location.reload(); return; } localStorage.removeItem(KEY); this.data = generateSeed(); this.reindex(); this.persist(); this.emit('*', 'reset'); },
     setApi(base) { if (base) localStorage.setItem(CFG, JSON.stringify({ base })); else localStorage.removeItem(CFG); },
     getApi() { return (JSON.parse(localStorage.getItem(CFG) || 'null') || {}).base || ''; },
 
