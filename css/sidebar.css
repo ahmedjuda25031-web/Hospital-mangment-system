@@ -1,0 +1,121 @@
+/* =========================================================================
+   AHMEDCARE · Vital Rail — the sidebar as a living patient monitor
+   ========================================================================= */
+:root { --side-w: 290px; --rail: 17px; }
+body.collapsed { --side-w: 100px; }
+
+/* ---------- floating panel with drifting aurora ---------- */
+.side { inset: 12px auto 12px 12px; width: calc(var(--side-w) - 24px); border-radius: 24px; border: 1px solid rgba(140, 190, 255, .13);
+  background: linear-gradient(180deg, #10305c 0%, #0b2145 38%, #071630 100%);
+  box-shadow: 0 30px 60px -28px rgba(0, 0, 0, .85), inset 0 1px 0 rgba(255, 255, 255, .07); }
+.side::before { inset: 0; border-radius: inherit; background:
+    radial-gradient(260px 200px at 20% 8%, rgba(90, 184, 255, .22), transparent 70%),
+    radial-gradient(240px 220px at 90% 55%, rgba(53, 212, 159, .12), transparent 70%),
+    radial-gradient(260px 200px at 10% 95%, rgba(90, 120, 255, .16), transparent 70%);
+  background-size: 140% 140%; animation: aurora 18s ease-in-out infinite alternate; }
+@keyframes aurora { 0% { background-position: 0% 0%; } 50% { background-position: 100% 40%; } 100% { background-position: 30% 100%; } }
+.side::after { border-radius: 0 0 24px 24px; }
+.side > * { position: relative; z-index: 1; }
+
+.brand { padding: 16px 14px 12px 16px; }
+.brand-link svg { animation: logofloat 6s ease-in-out infinite; }
+@keyframes logofloat { 50% { transform: translateY(-2px) rotate(-3deg); } }
+
+/* ---------- Hospital pulse: a tiny monitor ---------- */
+.vitals { display: block; margin: 2px 12px 8px; padding: 11px 12px 10px; border-radius: 16px; overflow: hidden; position: relative;
+  background: linear-gradient(160deg, rgba(90, 184, 255, .11), rgba(53, 212, 159, .05) 70%); border: 1px solid rgba(140, 190, 255, .14);
+  transition: transform .3s var(--ease), border-color .3s, box-shadow .3s; animation: vin .6s .1s var(--ease) both; }
+@keyframes vin { from { opacity: 0; transform: translateY(-8px) scale(.97); } }
+.vitals:hover { transform: translateY(-2px); border-color: rgba(126, 226, 184, .35); box-shadow: 0 14px 30px -16px rgba(53, 212, 159, .5); }
+.vitals::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: linear-gradient(rgba(126, 226, 184, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(126, 226, 184, .07) 1px, transparent 1px); background-size: 10px 10px; }
+.vitals > * { position: relative; }
+.vitals-h { display: flex; align-items: center; gap: 7px; }
+.vitals-h b { flex: 1; font: 600 12px var(--display); color: #e6f0fb; letter-spacing: .01em; }
+.v-heart { display: grid; place-items: center; color: #ff6b81; filter: drop-shadow(0 0 6px rgba(255, 107, 129, .6)); animation: heartbeat var(--bpm, 1.2s) ease-in-out infinite; }
+.v-live { display: inline-flex; align-items: center; gap: 5px; font: 700 9px var(--mono); letter-spacing: .12em; color: #7ee2b8; }
+.v-live i { width: 6px; height: 6px; border-radius: 50%; background: #35d49f; box-shadow: 0 0 0 0 rgba(53, 212, 159, .6); animation: liveping 1.6s infinite; }
+@keyframes liveping { 70% { box-shadow: 0 0 0 6px rgba(53, 212, 159, 0); } 100% { box-shadow: 0 0 0 0 rgba(53, 212, 159, 0); } }
+.vitals-ecg { height: 34px; margin: 6px -12px 4px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 80%, transparent); mask-image: linear-gradient(90deg, transparent, #000 25%, #000 80%, transparent); }
+.vitals-ecg svg { width: 200%; height: 100%; display: block; animation: ecgscroll calc(var(--bpm, 1.2s) * 2) linear infinite; }
+.vitals-ecg path { fill: none; stroke: #7ee2b8; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(53, 212, 159, .8)); vector-effect: non-scaling-stroke; }
+@keyframes ecgscroll { to { transform: translateX(-50%); } }
+.vitals-s { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.vitals-s b { display: block; font: 600 16px/1.1 var(--display); color: #fff; font-variant-numeric: tabular-nums; }
+.vitals-s small { display: block; font-size: 10px; color: var(--side-mute); white-space: nowrap; }
+
+@keyframes heartbeat { 0%, 100% { transform: scale(1); } 14% { transform: scale(1.16); } 28% { transform: scale(1); } 42% { transform: scale(1.1); } 70% { transform: scale(1); } }
+
+/* ---------- the vital line ---------- */
+.nav-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+.nav-wrap::after { content: ''; position: absolute; left: 0; right: 0; top: calc(var(--sy, -400px) - 90px); height: 180px; pointer-events: none; z-index: 0;
+  background: radial-gradient(closest-side, rgba(90, 184, 255, .11), transparent); }
+.spine { position: absolute; left: var(--rail); top: 10px; bottom: 14px; width: 2px; border-radius: 2px; z-index: 0;
+  background: linear-gradient(180deg, transparent, rgba(140, 190, 255, .2) 6%, rgba(140, 190, 255, .2) 94%, transparent); }
+.spine i { position: absolute; left: 0; width: 2px; height: 70px; border-radius: 2px; background: linear-gradient(180deg, transparent, #7ee2b8);
+  animation: spinepulse 4.2s cubic-bezier(.55, 0, .35, 1) infinite; }
+.spine i::after { content: ''; position: absolute; left: -3px; bottom: -4px; width: 8px; height: 8px; border-radius: 50%; background: #7ee2b8; box-shadow: 0 0 10px 2px rgba(53, 212, 159, .7); }
+@keyframes spinepulse { 0% { top: -70px; opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+
+.nav { flex: 1; padding: 2px 12px 16px 30px; position: relative; z-index: 1; }
+.nav-group { margin-top: 12px; }
+.nav-h { position: relative; display: flex; align-items: center; gap: 8px; padding: 0 4px 6px 2px; }
+.nav-h::before { content: ''; position: absolute; left: calc(var(--rail) - 30px - 2px); top: 4px; width: 6px; height: 6px; border-radius: 50%; background: #0b2145; border: 1.5px solid rgba(140, 190, 255, .5); }
+.nav-h::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(140, 190, 255, .2), transparent); }
+
+/* items with icon tiles */
+.nav-item { height: 40px; gap: 11px; padding: 0 8px 0 5px; border-radius: 12px; transition: transform .3s var(--ease), color .2s, background .2s; animation: navin .55s calc(80ms + var(--i, 0) * 28ms) var(--ease) both; }
+@keyframes navin { from { opacity: 0; transform: translateX(-14px); } }
+.nav-item:hover { background: rgba(255, 255, 255, .035); transform: translateX(3px); }
+.nav-item:hover .ic { transform: none; }
+.nav-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #b9cbe4;
+  background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .06); transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background .25s, border-color .25s, color .25s, box-shadow .25s; }
+.nav-ic .ic { opacity: 1 !important; }
+.nav-item:hover .nav-ic { color: #a8dcff; background: rgba(90, 184, 255, .14); border-color: rgba(90, 184, 255, .32); transform: rotate(-8deg) scale(1.08); }
+.nav-item.active { color: #fff; font-weight: 650; }
+.nav-item.active .ic { color: #fff !important; }
+.nav-item.active .nav-ic { color: #fff; background: linear-gradient(140deg, #3b97f5, #1257b0); border-color: rgba(168, 220, 255, .35); box-shadow: 0 8px 18px -8px #2f8cf0, inset 0 1px 0 rgba(255, 255, 255, .25); animation: heartbeat 1.8s ease-in-out infinite; }
+.nav-item.arrive .nav-ic { animation: arrive .6s cubic-bezier(.3, 1.6, .5, 1), heartbeat 1.8s .6s ease-in-out infinite; }
+@keyframes arrive { 0% { transform: scale(.6) rotate(-20deg); } 100% { transform: none; } }
+.nav-c { transition: transform .25s var(--ease); }
+.nav-item:hover .nav-c { transform: scale(1.08); }
+
+/* the active marker: a glowing pill with a node on the vital line */
+.nav-ink { left: 30px; right: 12px; height: 40px; border-radius: 12px; opacity: 0;
+  background: linear-gradient(90deg, rgba(90, 184, 255, .2), rgba(90, 184, 255, .03)); box-shadow: inset 0 0 0 1px rgba(90, 184, 255, .2), 0 10px 26px -14px rgba(90, 184, 255, .6);
+  transition: transform .6s cubic-bezier(.3, 1.35, .45, 1), height .3s var(--ease), opacity .3s; }
+.nav-ink::before { left: calc(var(--rail) - 30px - 3px); top: 50%; bottom: auto; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: #5ab8ff; box-shadow: 0 0 0 3px rgba(90, 184, 255, .2), 0 0 14px #5ab8ff; }
+.nav-ink::after { content: ''; position: absolute; left: calc(var(--rail) - 30px - 7px); top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; border: 1.5px solid #5ab8ff; animation: ring 1.8s ease-out infinite; }
+@keyframes ring { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+
+/* footer */
+.side-foot { border-top: 1px solid rgba(140, 190, 255, .08); }
+.mode-card { background: rgba(255, 255, 255, .04); border-color: rgba(140, 190, 255, .1); }
+
+/* tooltips for the icon-only rail */
+.nav-tip { position: fixed; z-index: 95; pointer-events: none; padding: 7px 11px; border-radius: 9px; font: 600 12.5px var(--font); color: #fff; white-space: nowrap;
+  background: #10305c; border: 1px solid rgba(140, 190, 255, .2); box-shadow: 0 12px 26px -10px rgba(0, 0, 0, .7);
+  transform: translate(-6px, -50%); opacity: 0; transition: opacity .15s, transform .2s var(--ease); }
+.nav-tip.on { opacity: 1; transform: translate(0, -50%); }
+
+/* ---------- collapsed rail (desktop only) ---------- */
+@media (min-width: 861px) {
+body.collapsed .vitals { margin: 2px 12px 8px; padding: 10px 0; display: grid; place-items: center; }
+body.collapsed .vitals > :not(.vitals-h), body.collapsed .vitals-h > :not(.v-heart), body.collapsed .vitals::before { display: none; }
+body.collapsed .spine, body.collapsed .nav-ink::before, body.collapsed .nav-ink::after, body.collapsed .nav-h::before, body.collapsed .nav-h::after { display: none; }
+body.collapsed .nav { padding: 2px 10px 16px; }
+body.collapsed .nav-ink { left: 10px; right: 10px; }
+body.collapsed .nav-item { padding: 0; justify-content: center; }
+body.collapsed .nav-item:hover { transform: none; }
+}
+
+/* ---------- mobile drawer ---------- */
+@media (max-width: 860px) {
+  .side { inset: 10px auto 10px 10px; width: 276px; transform: translateX(calc(-100% - 24px)); }
+  body.nav-open .side { transform: none; }
+}
+@media (max-height: 720px) { .vitals-ecg { height: 24px; } .vitals { padding-top: 9px; padding-bottom: 8px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .side::before, .spine i, .vitals-ecg svg, .v-heart, .nav-item.active .nav-ic, .nav-ink::after, .brand-link svg, .nav-item { animation: none !important; }
+}

@@ -146,7 +146,7 @@
       const g = title.includes('Nurse') ? weighted([['Female', 8], ['Male', 2]]) : chance(0.5) ? 'Male' : 'Female';
       const name = person(g);
       const [a, b] = SAL[title];
-      employee.push({ employee_id: employee.length + 1, employee_fullname: name, phone: phone(), email: email(name).replace(/@.*/, '@ahmedcare.iq'), job_title: title, salary: Math.round((a + rnd() * (b - a)) / 5000) * 5000, department_id: deptId(dept) });
+      employee.push({ employee_id: employee.length + 1, full_name: name, phone: phone(), email: email(name).replace(/@.*/, '@ahmedcare.iq'), job_title: title, salary: Math.round((a + rnd() * (b - a)) / 5000) * 5000, department_id: deptId(dept) });
     };
     CLINICAL_DEPTS.forEach((d) => {
       if (d === 'Radiology') { addEmp('Radiologist', d); addEmp('Radiologist', d); addEmp('Resident Doctor', d); addEmp('Nurse', d); return; }
@@ -164,7 +164,7 @@
     for (let i = 0; i < 3; i++) addEmp('Pharmacist', 'Pharmacy');
     for (let i = 0; i < 3; i++) addEmp('Receptionist', 'Administration');
     for (let i = 0; i < 3; i++) addEmp('Administrator', 'Administration');
-    const DOCS = employee.filter((e) => window.DOCTOR_TITLES.includes(e.job_title) && e.job_title !== 'Anesthesiologist' && CLINICAL_DEPTS.includes(Departments[e.department_id - 1].department_name));
+    const DOCS = employee.filter((e) => isDoctor(e.job_title) && e.job_title !== 'Anesthesiologist' && CLINICAL_DEPTS.includes(Departments[e.department_id - 1].department_name));
     const deptOf = (e) => Departments[e.department_id - 1].department_name;
 
     /* ---------- patients ---------- */
@@ -173,7 +173,7 @@
       const g = chance(0.5) ? 'Male' : 'Female';
       const name = person(g);
       const back = Math.floor(Math.pow(rnd(), 1.3) * 720);
-      patient.push({ patient_id: i + 1, patient_fullname: name, phone: phone(), gender: g,
+      patient.push({ patient_id: i + 1, full_name: name, phone: phone(), gender: g,
         blood_type: weighted([['O+', 34], ['A+', 28], ['B+', 20], ['AB+', 6], ['O-', 5], ['A-', 4], ['B-', 2], ['AB-', 1]]),
         registration_date: dts(addDays(-back), int(8, 17), pick([0, 10, 20, 30, 40, 50])), email: chance(0.82) ? email(name) : null });
     }
@@ -214,7 +214,7 @@
         meds.forEach((mp) => {
           const id = medId(mp); const nm = medicine[id - 1].medicine_name;
           const packish = /Inhaler|Cream|Insulin|IU|1g|Enoxaparin/.test(nm);
-          prescriptionitem.push({ prescriptionitem_id: prescriptionitem.length + 1, frequency: /Vitamin D3/.test(nm) ? 'Weekly' : pick(FREQ), quantity: packish ? int(1, 3) : pick([7, 10, 14, 20, 28, 30, 60]), prescriotion_id: rx.prescription_id, medicine_id: id });
+          prescriptionitem.push({ prescriptionitem_id: prescriptionitem.length + 1, frequency: /Vitamin D3/.test(nm) ? 'Weekly' : pick(FREQ), quantity: packish ? int(1, 3) : pick([7, 10, 14, 20, 28, 30, 60]), prescription_id: rx.prescription_id, medicine_id: id });
         });
       }
     });
@@ -224,23 +224,24 @@
       'Diabetic ketoacidosis', 'Acute appendicitis — appendectomy', 'Chest pain, rule out acute coronary syndrome', 'Road traffic accident — polytrauma observation',
       'Exacerbation of COPD', 'Pre-eclampsia monitoring', 'Severe dehydration and gastroenteritis', 'Status epilepticus', 'Hip fracture — ORIF', 'Sepsis of urinary origin',
       'Elective total knee replacement', 'Febrile neutropenia after chemotherapy', 'Stroke — thrombolysis and observation'];
-    const bedRooms = Room.filter((r) => window.BED_TYPES.includes(r.room_type));
-    const Adimission = [];
+    const bedRooms = Room.filter((r) => window.bedType(r.room_type));
+    const admission = [];
     const shuffled = bedRooms.slice().sort(() => rnd() - 0.5);
     const current = shuffled.slice(0, 31);
     for (let i = 0; i < 84; i++) {
       const p = pick(patient); const start = -int(4, 360); if (regDay(p) > start) { i--; continue; }
       const los = int(1, 12); const room = pick(bedRooms);
-      Adimission.push({ admission_date: dts(addDays(start), int(0, 23), pick([0, 15, 30, 45])), discharge_date: dts(addDays(Math.min(start + los, -1)), int(9, 18), pick([0, 30])),
-        admission_reason: pick(ADM_REASONS), status: chance(0.9) ? 'Discharged' : 'Transferred', patient_id: p.patient_id, employee_id: pick(DOCS).employee_id, room_id: room.room_id });
+      admission.push({ admission_date: dts(addDays(start), int(0, 23), pick([0, 15, 30, 45])), discharge_date: dts(addDays(Math.min(start + los, -1)), int(9, 18), pick([0, 30])),
+        admission_reason: pick(ADM_REASONS), status: 'Discharged', patient_id: p.patient_id, employee_id: pick(DOCS).employee_id, room_id: room.room_id });
     }
+    const inBed = new Set();
     current.forEach((room) => {
-      const p = pick(patient); const start = -int(0, 9);
-      Adimission.push({ admission_date: dts(addDays(start), start === 0 ? int(0, Math.max(0, nowH - 1)) : int(0, 23), pick([0, 15, 30, 45])), discharge_date: null,
+      let p = pick(patient); while (inBed.has(p.patient_id)) p = pick(patient); inBed.add(p.patient_id); const start = -int(0, 9);
+      admission.push({ admission_date: dts(addDays(start), start === 0 ? int(0, Math.max(0, nowH - 1)) : int(0, 23), pick([0, 15, 30, 45])), discharge_date: null,
         admission_reason: pick(ADM_REASONS), status: 'Admitted', patient_id: p.patient_id, employee_id: pick(DOCS).employee_id, room_id: room.room_id });
     });
-    Adimission.sort((a, b) => a.admission_date.localeCompare(b.admission_date)).forEach((a, i) => (a.adimission_id = i + 1));
-    Adimission.forEach((a) => { const id = a.adimission_id; delete a.adimission_id; Object.assign(a, { adimission_id: id }); });
+    admission.sort((a, b) => a.admission_date.localeCompare(b.admission_date)).forEach((a, i) => (a.admission_id = i + 1));
+    admission.forEach((a) => { const id = a.admission_id; delete a.admission_id; Object.assign(a, { admission_id: id }); });
 
     /* ---------- invoices ---------- */
     const inv = [];
@@ -258,10 +259,10 @@
       if (!chance(0.78)) return;
       const rx = prescription.find((p) => medicalrecord[p.record_id - 1].appointment_id === a.appointment_id);
       let amount = Math.round(int(25000, 90000) / 5000) * 5000;
-      if (rx) prescriptionitem.filter((it) => it.prescriotion_id === rx.prescription_id).forEach((it) => (amount += medicine[it.medicine_id - 1].unit_price * Math.min(it.quantity, 3)));
+      if (rx) prescriptionitem.filter((it) => it.prescription_id === rx.prescription_id).forEach((it) => (amount += medicine[it.medicine_id - 1].unit_price * Math.min(it.quantity, 3)));
       mkInvoice(`${a.appointment_date} ${a.appointment_time}`, amount, a.patient_id, true);
     });
-    Adimission.forEach((a) => {
+    admission.forEach((a) => {
       if (a.status === 'Admitted') { if (chance(0.4)) mkInvoice(a.admission_date, Math.round(int(300000, 1500000) / 25000) * 25000, a.patient_id, true); return; }
       mkInvoice(a.discharge_date, Math.round(int(450000, 7500000) / 25000) * 25000, a.patient_id, true);
     });
@@ -281,9 +282,9 @@
       ['Imaging & Radiology Suite', 'CT, MRI, ultrasound and digital radiography.', 'Radiology', 'Imaging & Diagnostics'],
       ['Emergency Point-of-Care Lab', 'Rapid blood gases, troponin and lactate testing.', 'Emergency Medicine', 'Trauma & Triage'],
     ];
-    const laboratory = LABS.map(([n, d, dep, f], i) => ({ laboratory_id: i + 1, laboratory_name: n, description: d, department_id: deptId(dep), floor_id: fl(f) }));
+    const laboratory = LABS.map(([n, d, dep, f], i) => ({ laboratory_id: i + 1, laboratory_name: n, description: d, building_id: Floors.find((x) => x.floor_id === fl(f)).building_id, floor_id: fl(f) }));
 
-    return { buildings, Floors, Departments, Room, patient, employee, appointment, medicalrecord, prescription, prescriptionitem, Adimission, medicine, invoice, laboratory };
+    return { buildings, floors: Floors, department: Departments, room: Room, patient, employee, appointment, medicalrecord, prescription, prescriptionitem, admission, medicine, invoice, laboratory };
   }
   window.generateSeed = generate;
 })();

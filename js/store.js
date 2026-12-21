@@ -7,7 +7,7 @@
    All rows are cached in memory so the UI stays instant either way.
    ========================================================================= */
 (function () {
-  const KEY = 'ahmedcare.db.v2';
+  const KEY = 'ahmedcare.db.v3';
   const CFG = 'ahmedcare.api';
   const LOG = 'ahmedcare.sqllog';
   const q = (v) => (v == null || v === '' ? 'NULL' : typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
@@ -32,6 +32,20 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
 
     async init() {
       try { this.log = JSON.parse(localStorage.getItem(LOG) || '[]'); this._seq = this.log.reduce((m, e) => Math.max(m, e.id || 0), 0); } catch { this.log = []; }
+      /* served by the AhmedCare server (server/server.js): always the user's MySQL database, never demo data */
+      if (window.AHMEDCARE_API) {
+        this.mode = 'api'; this.live = 'mysql'; this.apiBase = String(window.AHMEDCARE_API).replace(/\/$/, '');
+        try {
+          const info = await this._req('GET', '/_info'); this.dbInfo = info;
+          const results = await Promise.all(SCHEMA_ORDER.map((t) => this._req('GET', `/${t}`)));
+          SCHEMA_ORDER.forEach((t, i) => (this.data[t] = results[i]));
+        } catch (e) {
+          console.warn('MySQL unreachable', e); this.apiError = e.message || String(e);
+          SCHEMA_ORDER.forEach((t) => (this.data[t] = []));
+        }
+        this.reindex();
+        return;
+      }
       const cfg = JSON.parse(localStorage.getItem(CFG) || 'null');
       if (cfg && cfg.base) {
         this.mode = 'api'; this.apiBase = cfg.base.replace(/\/$/, '');
@@ -45,8 +59,20 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
           this.mode = 'local'; this.apiError = e.message || String(e);
         }
       }
-      const saved = localStorage.getItem(KEY);
-      if (saved) { try { this.data = JSON.parse(saved); } catch { this.data = generateSeed(); } }
+      /* a published copy (GitHub Pages) can carry a snapshot exported from MySQL: use it instead of demo data */
+      if (window.AHMEDCARE_SNAPSHOT) {
+        this.key = KEY + '.snapshot';
+        try {
+          const snap = await (await fetch(window.AHMEDCARE_SNAPSHOT, { cache: 'no-store' })).json();
+          this.snapshot = snap.meta || {};
+          const mine = JSON.parse(localStorage.getItem(this.key) || 'null');
+          /* keep this browser's own edits, unless a newer snapshot has been published since */
+          this.data = mine && mine.at === this.snapshot.exportedAt ? mine.data : snap.tables;
+        } catch (e) { console.warn('Snapshot unavailable', e); this.snapshot = null; }
+      }
+      const saved = this.snapshot ? null : localStorage.getItem(KEY);
+      if (this.snapshot) { /* loaded above */ }
+      else if (saved) { try { this.data = JSON.parse(saved); } catch { this.data = generateSeed(); } }
       else this.data = generateSeed();
       SCHEMA_ORDER.forEach((t) => (this.data[t] = this.data[t] || []));
       /* SQL semantics: an empty value is NULL */
@@ -56,12 +82,16 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
 
     async _req(method, path, body) {
       const res = await fetch(this.apiBase + path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-      if (!res.ok) throw new Error(`${method} ${path} → ${res.status}`);
+      if (!res.ok) { let m = `${method} ${path} → ${res.status}`; try { const j = await res.json(); if (j && j.error) m = j.error; } catch (e) {} throw new Error(m); }
       const txt = await res.text();
       return txt ? JSON.parse(txt) : null;
     },
 
-    persist() { if (this.mode === 'local' && !this._batch) localStorage.setItem(KEY, JSON.stringify(this.data)); },
+    persist() {
+      if (this.mode !== 'local' || this._batch) return;
+      if (this.snapshot) localStorage.setItem(this.key, JSON.stringify({ at: this.snapshot.exportedAt, data: this.data }));
+      else localStorage.setItem(KEY, JSON.stringify(this.data));
+    },
 
     /* ---------- SQL activity log: every write the app makes, as real SQL ---------- */
     addLog(sql, extra = {}) {
@@ -154,7 +184,13 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
       if (!this._batch) { this.persist(); this.addLog(sqlDelete(t, id), { table: t }); if (tx) this.addLog('COMMIT;', { table: t }); this.emit(t, 'delete', { [pk]: id }); }
     },
 
-    resetDemo() { localStorage.removeItem(KEY); this.data = generateSeed(); this.reindex(); this.persist(); this.emit('*', 'reset'); },
+    /* reload every table from MySQL (after the SQL console changes data) */
+    async reloadAll() {
+      const results = await Promise.all(SCHEMA_ORDER.map((t) => this._req('GET', `/${t}`)));
+      SCHEMA_ORDER.forEach((t, i) => (this.data[t] = results[i]));
+      this.reindex(); this.emit('*', 'bulk');
+    },
+    resetDemo() { if (this.snapshot) { localStorage.removeItem(this.key); location.reload(); return; } localStorage.removeItem(KEY); this.data = generateSeed(); this.reindex(); this.persist(); this.emit('*', 'reset'); },
     setApi(base) { if (base) localStorage.setItem(CFG, JSON.stringify({ base })); else localStorage.removeItem(CFG); },
     getApi() { return (JSON.parse(localStorage.getItem(CFG) || 'null') || {}).base || ''; },
 
@@ -168,7 +204,7 @@ WHERE ${SCHEMA[t].pk} = ${id};`;
     exportSQL() {
       const q = (v) => (v == null || v === '' ? 'NULL' : typeof v === 'number' ? v : `'${String(v).replace(/'/g, "''")}'`);
       const sqlType = { pk: 'INT AUTO_INCREMENT PRIMARY KEY', int: 'INT', fk: 'INT NOT NULL', text: 'VARCHAR(255)', select: 'VARCHAR(50)', phone: 'VARCHAR(30)', email: 'VARCHAR(120)', textarea: 'TEXT', money: 'DECIMAL(10,2)', date: 'DATE', time: 'TIME', datetime: 'DATETIME' };
-      const order = ['buildings', 'Floors', 'Departments', 'Room', 'patient', 'employee', 'appointment', 'medicalrecord', 'prescription', 'medicine', 'prescriptionitem', 'Adimission', 'invoice', 'laboratory'];
+      const order = ['buildings', 'floors', 'department', 'room', 'patient', 'employee', 'appointment', 'medicalrecord', 'prescription', 'medicine', 'prescriptionitem', 'admission', 'invoice', 'laboratory'];
       let out = '-- AhmedCare OS export · ' + new Date().toISOString() + '\nSET FOREIGN_KEY_CHECKS = 0;\n\n';
       order.forEach((t) => {
         const s = SCHEMA[t];

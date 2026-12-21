@@ -10,7 +10,6 @@
   const FKS = () => SCHEMA_ORDER.flatMap((t) => SCHEMA[t].fields.filter((f) => f.type === 'fk').map((f) => ({ t, f, ref: f.ref, pk: SCHEMA[f.ref].pk })));
   const bytes = (t) => JSON.stringify(Store.all(t)).length;
   const kb = (n) => (n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : (n / 1024).toFixed(1) + ' KB');
-  const BEDS = "('Ward', 'Private', 'ICU', 'Recovery', 'Emergency Bay')";
 
   /* ------------------------------ Column profiling ------------------------------ */
   App.profile = (t) => {
@@ -50,10 +49,10 @@
     SCHEMA_ORDER.forEach((t) => { const req = SCHEMA[t].fields.filter((f) => f.required || f.type === 'pk'); if (req.length) C.push({ g: 'NOT NULL constraints', title: `${t}: ${req.length} required column${req.length === 1 ? '' : 's'}`, desc: req.map((f) => f.key).join(', '), sql: `SELECT *\nFROM ${t}\nWHERE ${req.map((f) => `${f.key} IS NULL`).join('\n   OR ')};` }); });
     SCHEMA_ORDER.forEach((t) => SCHEMA[t].fields.filter((f) => f.type === 'select').forEach((f) => C.push({ g: 'CHECK constraints', title: `${t}.${f.key} uses allowed values`, desc: f.options.join(' · '), sql: `SELECT ${SCHEMA[t].pk}, ${f.key}\nFROM ${t}\nWHERE ${f.key} IS NOT NULL\n  AND ${f.key} NOT IN (${f.options.map((o) => Sql.lit(o)).join(', ')});` })));
     const R = (title, desc, sql) => C.push({ g: 'Business rules', title, desc, sql });
-    R('Discharge happens after admission', 'discharge_date ≥ admission_date', `SELECT adimission_id, admission_date, discharge_date\nFROM Adimission\nWHERE discharge_date < admission_date;`);
-    R('Discharged stays have a discharge date', "status = 'Discharged' ⇒ discharge_date set", `SELECT adimission_id, status, discharge_date\nFROM Adimission\nWHERE status = 'Discharged' AND discharge_date IS NULL;`);
-    R('One current patient per bed', 'No room holds two active admissions', `SELECT room_id, COUNT(*) AS patients\nFROM Adimission\nWHERE status = 'Admitted'\nGROUP BY room_id\nHAVING COUNT(*) > 1;`);
-    R('Patients are admitted to bed rooms', `Room type is one of ${BEDS.replace(/'/g, '')}`, `SELECT ad.adimission_id, r.room_number, r.room_type\nFROM Adimission ad\nJOIN Room r ON r.room_id = ad.room_id\nWHERE r.room_type NOT IN ${BEDS};`);
+    R('Discharge happens after admission', 'discharge_date ≥ admission_date', `SELECT admission_id, admission_date, discharge_date\nFROM admission\nWHERE discharge_date < admission_date;`);
+    R('Discharged stays have a discharge date', "status = 'Discharged' ⇒ discharge_date set", `SELECT admission_id, status, discharge_date\nFROM admission\nWHERE status = 'Discharged' AND discharge_date IS NULL;`);
+    R('One current admission per patient', 'No patient is admitted twice at once', `SELECT patient_id, COUNT(*) AS stays\nFROM admission\nWHERE status = 'Admitted'\nGROUP BY patient_id\nHAVING COUNT(*) > 1;`);
+    R('Patients are admitted to inpatient rooms', 'Wards, intensive care, recovery or emergency bays', `SELECT ad.admission_id, r.room_number, r.room_type\nFROM admission ad\nJOIN room r ON r.room_id = ad.room_id\nWHERE r.room_type NOT LIKE '%Ward%'\n  AND r.room_type NOT LIKE '%Intensive Care%'\n  AND r.room_type NOT LIKE '%Critical Care%'\n  AND r.room_type NOT LIKE '%Postoperative%'\n  AND r.room_type NOT LIKE '%Recovery%'\n  AND r.room_type NOT LIKE '%Private%'\n  AND r.room_type NOT IN ('ICU', 'Emergency Bay')\n  AND r.room_type NOT LIKE 'Male % Room'\n  AND r.room_type NOT LIKE 'Female % Room';`);
     R('Paid invoices have a payment date', "status = 'Paid' ⇒ payment_date set", `SELECT invoice_id, status, payment_date\nFROM invoice\nWHERE status = 'Paid' AND payment_date IS NULL;`);
     R('Payments come after the invoice', 'payment_date ≥ invoice_date', `SELECT invoice_id, invoice_date, payment_date\nFROM invoice\nWHERE payment_date < invoice_date;`);
     R('Money values are not negative', 'Invoices, prices and salaries ≥ 0', `SELECT 'invoice' AS tbl, invoice_id AS id FROM invoice WHERE total_amount < 0\nUNION ALL\nSELECT 'medicine', medicine_id FROM medicine WHERE unit_price < 0\nUNION ALL\nSELECT 'employee', employee_id FROM employee WHERE salary < 0;`);
@@ -164,9 +163,9 @@
         ${trans.length ? `<div class="trans">${trans.map((x) => `<div class="tr-row"><code>${x.t}.<b>${x.col}</b></code><span class="tr-path">${icon('arrow', 13)} via <code>${x.via}</code> → <code>${x.q}.${x.qcol}</code></span><button class="soft-link" data-open-sql="${esc(`SELECT t.${SCHEMA[x.t].pk}, t.${x.col}, q.${x.qcol}\nFROM ${x.t} t\nJOIN ${x.q} q ON q.${SCHEMA[x.q].pk} = t.${x.via}\nWHERE t.${x.col} <> q.${x.qcol};`)}">${icon('terminal', 12)} Verify</button></div>`).join('')}
           <p class="hint">${icon('sparkles', 14)} Fix options: drop the copy and JOIN through <code>${trans[0].via}</code>, or keep it for speed and enforce it with a composite foreign key such as <code>(${trans[0].via}, ${trans[0].col})</code>. The integrity checks above confirm the copies currently agree.</p></div>` : ''}
         <div class="nf-notes">
-          <div><b>${icon('alert', 15)} Naming</b><p><code>Adimission</code> and <code>prescriotion_id</code> are misspelled, and table names mix cases (<code>Floors</code>, <code>Room</code>, <code>Departments</code> vs <code>patient</code>, <code>buildings</code>). They're kept as-is so the app matches the real database.</p></div>
-          <div><b>${icon('key', 15)} Indexing</b><p>InnoDB indexes every foreign key automatically (${fks} indexes). Worth adding for common screens: <code>appointment(appointment_date, employee_id)</code> for the calendar, <code>invoice(status, invoice_date)</code> for billing and <code>Adimission(status, room_id)</code> for bed occupancy.</p></div>
-          <div><b>${icon('list', 15)} Lookup tables</b><p>Status columns are free text guarded by CHECK constraints. <code>job_title</code> and the status sets could become their own tables (or ENUMs) so new values don't need code changes.</p></div>
+          <div><b>${icon('alert', 15)} Naming</b><p>Table names are mostly singular (<code>patient</code>, <code>room</code>, <code>department</code>) but <code>buildings</code> and <code>floors</code> are plural. They're kept as-is so the app matches the real database.</p></div>
+          <div><b>${icon('key', 15)} Indexing</b><p>InnoDB indexes every foreign key automatically (${fks} indexes). Worth adding for common screens: <code>appointment(appointment_date, employee_id)</code> for the calendar, <code>invoice(status, invoice_date)</code> for billing and <code>admission(status, room_id)</code> for bed occupancy.</p></div>
+          <div><b>${icon('list', 15)} Lookup tables</b><p>Status columns are ENUMs, so MySQL rejects unknown values. <code>job_title</code> and <code>room_type</code> are free text and could become lookup tables so they stay consistent.</p></div>
         </div>
       </section>
 
